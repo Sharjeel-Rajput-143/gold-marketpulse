@@ -1,0 +1,7 @@
+# Direction validation
+Target: 80–90% correct directional calls is an aspirational research goal, not established performance. Fixed 30-minute horizon. M15/H1/H4 alignment, closed breakout, momentum, fresh XAU/USD, low calendar risk and no conflicting available macro/headline data. Technical inputs are PAXG proxies; optional macro context may be absent. The live decision is experimental.
+
+Prospective monitoring records the first observed decision within 2 minutes of each UTC half-hour slot, including WAIT; immutable once recorded. At least 100 resolved directional calls before displaying measured accuracy; flat is wrong, missed outcomes separately reported plus conservative accuracy with missed as wrong. Coverage reports calls over observed slots only. No execution P&L, no independent background sampling. Vercel memory is per-instance and resets: use durable shared storage and a scheduled sampler before evaluating live performance across deployments. Calls recorded on a fixed sample schedule are a subset of live displayed directional states. This is prospective monitoring, not a historical backtest or independent validation. Adjacent outcomes may overlap slightly due to sampling times.
+
+Next: real XAUUSD candles, multi-month rolling-origin evaluation, comparison with persistence and always-up baselines, separate final holdout, durable collection and accuracy by market regime/session. Do not tune on final test data or select a favorable period. 
+Reference: https://otexts.com/fpp3/tscv.html and https://pmc.ncbi.nlm.nih.gov/articles/PMC9718476/

@@ -3,6 +3,8 @@ import {analyzeTimeframe} from './strategies/regime';
 import {TF_MS} from './strategies/types';
 import {getSnapshot} from './sync';
 import {livePrices} from './prices';
+import {store} from './storage';
+import {selectiveDirection,spotObservation,advance,accuracy,type RecordRow} from './gold-direction';
 import {macroObservation,eventContext,outlook,recentRange,type Frame,type Macro,type MacroId} from './gold-outlook';
 const IDS:MacroId[]=['DTWEXBGS','DFII10'];
 let cache:{at:number;values:Macro[]}|undefined;
@@ -36,5 +38,8 @@ export async function goldOutlook(){
  const set=candles.sets.M15;
  const range=set?recentRange(set.bars,set.source,now):null;
  const headline=snapshot?.signals.find(s=>s.asset==='GOLD')??null;
- return {at:new Date(now).toISOString(),spot:spot??null,spotFresh,frames,range,macro:context,macroConfigured:!!process.env.FRED_API_KEY,news,headline,outlook:outlook({frames,headline,macro:context,news,spotFresh,range}),note:'Technical candles are PAXG gold-token reference data, not broker XAUUSD candles. Daily FRED data may be delayed. No probability or trade recommendation.'};
+ const decision=selectiveDirection({frames,range,macro:context,headline,newsRisk:news.risk,spot:spotObservation(spot,now),now});
+ const st=store();
+ const history=await st.update<RecordRow[]>('gold-direction-history',[],old=>advance(old,decision,spotObservation(spot,now),now));
+ return {decision,accuracy:accuracy(history),accuracyStorage:st.mode,at:new Date(now).toISOString(),spot:spot??null,spotFresh,frames,range,macro:context,macroConfigured:!!process.env.FRED_API_KEY,news,headline,outlook:outlook({frames,headline,macro:context,news,spotFresh,range}),note:'Technical candles are PAXG gold-token reference data, not broker XAUUSD candles. Daily FRED data may be delayed. No probability or trade recommendation.'};
 }
