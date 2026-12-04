@@ -21,9 +21,9 @@ export function streamBar(raw:unknown,symbol:string,interval:string,now:number):
  return validBar(bar)&&bar.t<=at?{bar,at}:null;
 }
 /** For M2, the first minute must exist. Only the current incomplete bucket may be shown. */
-export function chartBars(input:LiveBar[],tf:ChartInterval,now:number):LiveBar[]{
+export function chartBars(input:LiveBar[],tf:ChartInterval,now:number,max=250):LiveBar[]{
  const rows=[...new Map(input.filter(validBar).map(b=>[b.t,b])).values()].sort((a,b)=>a.t-b.t);
- if(tf!=='2m')return rows.slice(-250);
+ if(tf!=='2m')return rows.slice(-max);
  const groups=new Map<number,LiveBar[]>();
  for(const b of rows){const t=Math.floor(b.t/120000)*120000;const g=groups.get(t)??[];g.push(b);groups.set(t,g);}
  const out:LiveBar[]=[];
@@ -33,5 +33,5 @@ export function chartBars(input:LiveBar[],tf:ChartInterval,now:number):LiveBar[]
   if(!complete&&(now>=t+120000||g.length===2&&!g[0].closed))continue;
   out.push({t,o:g[0].o,h:Math.max(...g.map(b=>b.h)),l:Math.min(...g.map(b=>b.l)),c:g.at(-1)!.c,closed:complete});
  }
- return out.slice(-250);
+ return out.slice(-max);
 }

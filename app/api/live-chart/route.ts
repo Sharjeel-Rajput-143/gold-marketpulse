@@ -11,7 +11,7 @@ async function load(asset:Asset,tf:ChartInterval){
  const existing=pending.get(key);if(existing)return existing;
  const p=(async()=>{
   const url=new URL('https://data-api.binance.vision/api/v3/klines');
-  url.search=new URLSearchParams({symbol,interval,limit:'500'}).toString();
+  url.search=new URLSearchParams({symbol,interval,limit:'1000'}).toString();
   const r=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});
   if(!r.ok)throw Error('Chart provider unavailable');
   const at=Date.now(),bars=historyBars(await r.json(),at);
