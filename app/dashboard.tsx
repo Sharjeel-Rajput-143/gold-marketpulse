@@ -11,6 +11,8 @@ import ThemeToggle from './theme-toggle';
 import ToolbarIcon from './toolbar-icon';
 import ReleaseMonitor from './release-monitor';
 import NewsFeed from './news-feed';
+import FeedHealth from './feed-health';
+import {feedHealth} from '../lib/feed-health';
 import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
 import type {LivePrice,LivePrices} from '../lib/prices';
@@ -113,17 +115,15 @@ const dayBadge=(e:Event,t:number)=>{if(e.timePrecision!=='datetime'||e.status!==
 
 /** Connection summary in plain words instead of raw counts. */
 function StatusPill({data,lastRefresh,error}:{data:Snapshot|null;lastRefresh:number;error:string}){
- const active=data?.sources.filter(x=>x.status!=='disabled'&&x.status!=='needs-key')??[];
- const healthy=active.filter(x=>x.ok&&!x.stale).length,issues=active.filter(x=>!x.ok||x.stale);
- const state=error?'bad':!data||!active.length?'wait':!issues.length?'good':healthy>0?'warn':'bad';
- const label=error?(data?'Cached data':'Connection failed'):!data?'Connecting…':!active.length?'No active sources':!issues.length?'Feeds healthy':healthy>0?'Partial feed':'Feeds unavailable';
+ const available=!!data&&!error&&Date.now()-Date.parse(data.at)<=120_000;
+ const {active,healthy,issues}=feedHealth(data?.sources??[],available);
  return <section className="feed-status" aria-label="Data feed status">
   <div className="feed-status-row">
-   <span className={'feed-state '+state}><span className="feed-dot" aria-hidden="true"/>{label}</span>
-   <span className="feed-updated">{lastRefresh?<>Updated <LiveAge at={new Date(lastRefresh).toISOString()}/></>:'Awaiting update'}</span>
+   <FeedHealth sources={data?.sources??[]} available={available}/>
+   <span className="feed-updated">{lastRefresh?<>Updated <LiveAge at={new Date(lastRefresh).toISOString()}/></>:'Awaiting update'}{data&&!available?' · Cached':''}</span>
    <details className="feed-details"><summary>Feed details</summary>
     <div className="feed-diagnostics">
-     {data&&<p>{healthy} of {active.length} sources healthy</p>}
+     {data&&<p>{healthy} / {active.length} healthy sources{!available?' · Last snapshot':''}</p>}
      {error&&<p className="down">Refresh failed. {data?'Last available data is shown.':'No data available.'}</p>}
      {issues.length>0&&<ul>{issues.map(s=><li key={s.id}>{s.name} · {s.stale?'Stale':s.status}</li>)}</ul>}
      <Link href="/admin/sources">Manage sources ↗</Link>

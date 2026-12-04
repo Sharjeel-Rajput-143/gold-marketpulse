@@ -4,6 +4,8 @@ import {useMemo,useState} from 'react';
 import type {Asset,Snapshot} from '../lib/types';
 import {headlineParts,newsView,newsDirection,type NewsAsset,type NewsMode,type NewsSort} from '../lib/news-view';
 import './news-feed.css';
+import FeedHealth from './feed-health';
+import {feedHealth} from '../lib/feed-health';
 
 const PAGE=12;
 const time=(v:string)=>new Date(v).toLocaleString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'medium',timeStyle:'short'});
@@ -13,11 +15,11 @@ export default function NewsFeed({data,now,lastRefresh,error}:{data:Snapshot|nul
  const [asset,setAsset]=useState<NewsAsset>('GOLD'),[mode,setMode]=useState<NewsMode>('important'),[sort,setSort]=useState<NewsSort>('latest'),[query,setQuery]=useState(''),[limit,setLimit]=useState(PAGE);
  const rows=useMemo(()=>newsView(data?.news??[],{asset,mode,sort,query,now}),[data,asset,mode,sort,query,now]);
  const update=(fn:()=>void)=>{fn();setLimit(PAGE);};
- const degraded=data?.sources.filter(s=>!['disabled','needs-key'].includes(s.status)&&(!s.ok||s.stale))??[];
+ const {issues:degraded,healthy,active}=feedHealth(data?.sources??[],!!data);
  const cached=!!error||!!data&&now-Date.parse(data.at)>120_000;
  const reset=()=>{setAsset('GOLD');setMode('important');setSort('latest');setQuery('');setLimit(PAGE);};
  return <section className="nf" aria-label="Market headlines">
-  <div className="nf-status"><span className={cached?'down':!data||degraded.length?'muted':'up'}>{cached?'Cached data':!data?'Connecting…':degraded.length?'Partial feed':'Feed active'}</span><small>{lastRefresh?'Updated '+age(new Date(lastRefresh).toISOString(),now):'Awaiting update'} · PKT</small>{(degraded.length>0||error)&&<details><summary>Feed details</summary>{error&&<p>Refresh failed. Showing cached headlines.</p>}{degraded.map(s=><p key={s.id}>{s.name} · {s.stale?'Stale':s.status}</p>)}<Link href="/admin/sources">Data sources ↗</Link></details>}</div>
+  <div className="nf-status"><FeedHealth sources={data?.sources??[]} available={!!data&&!cached}/><small>{lastRefresh?'Updated '+age(new Date(lastRefresh).toISOString(),now):'Awaiting update'} · PKT{data&&cached?' · Cached':''}</small>{(data||error)&&<details><summary>Feed details</summary>{data&&<p>{healthy} / {active.length} healthy sources{cached?' · Last snapshot':''}</p>}{error&&<p>Refresh failed. Showing cached headlines.</p>}{degraded.map(s=><p key={s.id}>{s.name} · {s.stale?'Stale':s.status}</p>)}<Link href="/admin/sources">Data sources ↗</Link></details>}</div>
   <div className="nf-guide"><div><strong>Scheduled economic news?</strong><small>Release times, actuals and forecasts.</small></div><Link href="/calendar">Open calendar ↗</Link></div>
   <div className="nf-controls">
    <div className="nf-switch" role="group" aria-label="Market">{([['GOLD','Gold'],['BTC','Bitcoin'],['ALL','All markets']] as const).map(([a,label])=><button type="button" key={a} aria-pressed={asset===a} onClick={()=>update(()=>setAsset(a))}>{label}</button>)}</div>

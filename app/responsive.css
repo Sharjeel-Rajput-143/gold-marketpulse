@@ -110,3 +110,6 @@ button.icon-control svg{flex:none;display:block}
 .feed-state.good .feed-dot{background:var(--green)}.feed-state.warn .feed-dot{background:var(--amber)}.feed-state.bad .feed-dot{background:var(--red)}
 .feed-updated{font-variant-numeric:tabular-nums}.feed-details{margin:0 0 0 auto;min-width:0;max-width:100%}.feed-details summary{color:var(--accent);padding:4px 0}.feed-details[open]{flex-basis:100%;margin:0;padding-top:6px;border-top:1px solid var(--border)}.feed-diagnostics{overflow-wrap:anywhere}.feed-diagnostics ul{padding-left:18px;margin:6px 0 10px}.feed-diagnostics a{color:var(--accent)}
 @media(max-width:480px){.feed-status{padding:9px 11px}.feed-status-row{gap:6px 12px}.feed-details{margin-left:0}}
+
+/* Shared numeric feed health, not a signal confidence score. */
+.feed-percent{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}.feed-label{font-size:12px;font-weight:500;color:var(--muted)}.feed-state.good .feed-percent{color:var(--green)}.feed-state.warn .feed-percent{color:var(--amber)}.feed-state.bad .feed-percent{color:var(--red)}.feed-state.wait .feed-percent{color:var(--muted)}
