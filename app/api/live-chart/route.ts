@@ -1,3 +1,4 @@
+import {requireMember} from '../../../lib/membership';
 import {CHART_INTERVALS,CHART_SYMBOL,nativeInterval,historyBars,type ChartInterval} from '../../../lib/live-chart';
 import {publicLimit} from '../../../lib/security/guard';
 import type {Asset} from '../../../lib/types';
@@ -20,9 +21,10 @@ async function load(asset:Asset,tf:ChartInterval){
  pending.set(key,p);return p;
 }
 export async function GET(req:Request){
+ const membership=await requireMember(req);if(membership)return membership;
  const limited=publicLimit(req);if(limited)return limited;
  const q=new URL(req.url).searchParams,asset=q.get('asset'),tf=q.get('tf') as ChartInterval;
  if((asset!=='GOLD'&&asset!=='BTC')||!CHART_INTERVALS.includes(tf))return Response.json({error:'Invalid market or timeframe'},{status:400});
- try{return Response.json(await load(asset,tf),{headers:{'Cache-Control':'public, s-maxage=3'}});}
+ try{return Response.json(await load(asset,tf),{headers:{'Cache-Control':'private, no-store'}});}
  catch{return Response.json({error:'Live chart unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});}
 }
