@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useCallback,useEffect,useState} from 'react';
 import ThemeToggle from '../theme-toggle';
+import Brand from '../brand';
 import LoadingSkeleton from '../loading-skeleton';
 type Order={id:string;status:string;created_at:string;checkout_url:string|null};
 type Account={configured:boolean;required:boolean;checkout:boolean;user:{email:string;expiresAt:string|null;active:boolean}|null;orders?:Order[]};
@@ -21,8 +22,8 @@ export default function AccountPage(){
    setPassword('');
   }catch(e){setError((e as Error).message);}finally{setBusy('');}
  }
- return <main className="smp-public smp-account"><header className="smp-top"><Link href="/join" className="smp-brand">◈ SharkMarketPulse</Link><ThemeToggle/></header>
- <article className="smp-accountcard"><small>MEMBERSHIP</small><h1>{data?.user?'Your account':'Unlock SharkMarketPulse'}</h1><p>$4.99 / 30 days · 4.99 USDT · Manual renewal</p>
+ return <main className="smp-public smp-account"><header className="smp-top"><Brand href="/join"/><ThemeToggle/></header>
+ <article className="smp-accountcard"><small>MEMBERSHIP</small><h1>{data?.user?'Your account':'Unlock BlueShark MarketPulse'}</h1><p>$4.99 / 30 days · 4.99 USDT · Manual renewal</p>
  {error&&<p role="alert" className="warning">{error}</p>}{message&&<p role="status">{message}</p>}
  {!data&&!error&&<LoadingSkeleton kind="lines" label="Loading account"/>}
  {!data&&error&&<button onClick={()=>void load()}>Retry</button>}

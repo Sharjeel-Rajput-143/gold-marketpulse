@@ -19,6 +19,8 @@ export default function LiveMarketChart({asset,tf,height=330}:{asset:Asset;tf:Ch
   const chart=createChart(el.current,{height,autoSize:true,layout:{background:{type:ColorType.Solid,color:'transparent'},textColor:css('--muted','#91a1b8'),attributionLogo:true},grid:{vertLines:{color:grid},horzLines:{color:grid}},rightPriceScale:{borderColor:grid},timeScale:{borderColor:grid,timeVisible:true,secondsVisible:false,rightOffset:4}});
   chartRef.current=chart;
   const series:ISeriesApi<'Candlestick'>=chart.addSeries(CandlestickSeries,{upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down,priceLineVisible:true,lastValueVisible:true});
+  const theme=new MutationObserver(()=>{const border=css('--border','#1c405c'),up=css('--green','#45d6a1'),down=css('--red','#ff7888');chart.applyOptions({layout:{textColor:css('--muted','#a0b9cf')},grid:{vertLines:{color:border},horzLines:{color:border}},rightPriceScale:{borderColor:border},timeScale:{borderColor:border}});series.applyOptions({upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down});});
+  theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   let active=true,ws:WebSocket|null=null,retry:ReturnType<typeof setTimeout>|undefined,delay=1000,lastMessage=0,lastEvent=0,lastHistory=0,busy=false,painted:LiveBar[]=[],raw=new Map<number,LiveBar>();
   const controller=new AbortController();
   const draw=()=>{
@@ -73,7 +75,7 @@ export default function LiveMarketChart({asset,tf,height=330}:{asset:Asset;tf:Ch
   },5000);
   const visible=()=>{if(document.hidden){if(retry)clearTimeout(retry);const s=ws;ws=null;s?.close();}else{setState('Reconnecting');void refresh();if(!ws)connect();}};
   document.addEventListener('visibilitychange',visible);
-  return()=>{active=false;controller.abort();clearInterval(timer);if(retry)clearTimeout(retry);document.removeEventListener('visibilitychange',visible);const s=ws;ws=null;s?.close();chartRef.current=null;chart.remove();};
+  return()=>{active=false;theme.disconnect();controller.abort();clearInterval(timer);if(retry)clearTimeout(retry);document.removeEventListener('visibilitychange',visible);const s=ws;ws=null;s?.close();chartRef.current=null;chart.remove();};
  },[asset,tf,height,symbol,interval]);
  return <div className="live-market-chart">
   <div className="live-chart-head"><div><strong>{symbol} · {tf}</strong><small>{asset==='GOLD'?'Gold token proxy · Binance':'Bitcoin · Binance USDT'}</small></div><span className={'live-chart-state '+(state==='Streaming'?'up':state==='Polling'?'warn':'muted')}><i/>{state}</span></div>

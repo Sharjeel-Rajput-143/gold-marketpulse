@@ -53,7 +53,7 @@ export default function StrategyChart({bars,overlays,levels,toggles,height=380}:
   if(toggles.levels){
    for(const o of overlays)if(o.kind==='level')candles.createPriceLine({price:o.price,color:o.color,lineWidth:1,lineStyle:LineStyle.Dashed,title:o.label});
    if(levels){
-    candles.createPriceLine({price:levels.entry,color:'#7cb7ff',lineWidth:2,lineStyle:LineStyle.Solid,title:'Entry'});
+    candles.createPriceLine({price:levels.entry,color:css('--accent','#62bbff'),lineWidth:2,lineStyle:LineStyle.Solid,title:'Entry'});
     candles.createPriceLine({price:levels.stopLoss,color:down,lineWidth:1,lineStyle:LineStyle.Dashed,title:'SL'});
     candles.createPriceLine({price:levels.takeProfit1,color:up,lineWidth:1,lineStyle:LineStyle.Dashed,title:'TP1'});
     if(levels.takeProfit2!==null)candles.createPriceLine({price:levels.takeProfit2,color:up,lineWidth:1,lineStyle:LineStyle.Dotted,title:'TP2'});
@@ -61,7 +61,8 @@ export default function StrategyChart({bars,overlays,levels,toggles,height=380}:
    }
   }
   chart.timeScale().setVisibleLogicalRange({from:Math.max(0,bars.length-120),to:bars.length+6});
-  return()=>chart.remove();
+  const theme=new MutationObserver(()=>{const border=css('--border','#1c405c'),up=css('--green','#45d6a1'),down=css('--red','#ff7888');chart.applyOptions({layout:{textColor:css('--muted','#a0b9cf')},grid:{vertLines:{color:border},horzLines:{color:border}},rightPriceScale:{borderColor:border},timeScale:{borderColor:border}});candles.applyOptions({upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down});});theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  return()=>{theme.disconnect();chart.remove();};
  },[bars,overlays,levels,toggles,height]);
  return <div ref={ref} className="stratchart" style={{height}} role="img" aria-label="Candlestick chart with strategy overlays"/>;
 }

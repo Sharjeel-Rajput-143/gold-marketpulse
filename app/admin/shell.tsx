@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState,type ReactNode} from 'react';
 import ThemeToggle from '../theme-toggle';
+import Brand from '../brand';
 
 export type Call=(path:string,init?:{method?:string;body?:unknown})=>Promise<any>;
 const LINKS=[['/admin','Overview'],['/admin/membership','Membership'],['/admin/sources','Sources'],['/admin/events','Calendar events'],['/admin/strategies','Strategies'],['/admin/scripts','Script orders'],['/admin/rules','Analysis rules'],['/admin/logs','Logs']];
@@ -22,7 +23,7 @@ export function AdminShell({title,sub,active,children}:{title:string;sub:string;
   return j;
  },[token]);
  return <main className="admin">
-  <a href="/">← Dashboard</a>
+  <Brand/><a href="/">← Dashboard</a>
   <header><div><small>ADMIN · PRIVATE</small><h1>{title}</h1><p>{sub}</p></div><ThemeToggle/></header>
   <nav className="adminnav" aria-label="Administration">{LINKS.map(([h,t])=><a key={h} href={h} className={active===h?'active':''} aria-current={active===h?'page':undefined}>{t}</a>)}</nav>
   {!ready?<article><form onSubmit={e=>{e.preventDefault();if(draft.length<20){setError('Token must be at least 20 characters');return;}sessionStorage.setItem('mp-admin',draft);setToken(draft);setReady(true);setError('');}}>

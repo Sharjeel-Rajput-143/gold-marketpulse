@@ -22,7 +22,7 @@ export async function createCheckout(id:string){
  const origin=new URL(process.env.APP_ORIGIN!);
  if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/')throw Error('Invalid checkout origin');
  const url=origin.origin+'/account';
- const d=await pay('v3/order',{env:{terminalType:'WEB'},merchantTradeNo:id,orderAmount:PRICE,currency:CURRENCY,supportPayCurrency:CURRENCY,description:'SharkMarketPulse Pro 30 days',goodsDetails:[{goodsType:'02',goodsCategory:'Z000',referenceGoodsId:'SMPPRO30',goodsName:'SharkMarketPulse Pro',goodsDetail:'30 days market research access'}],returnUrl:url,cancelUrl:url});
+ const d=await pay('v3/order',{env:{terminalType:'WEB'},merchantTradeNo:id,orderAmount:PRICE,currency:CURRENCY,supportPayCurrency:CURRENCY,description:'BlueShark Pro 30 days',goodsDetails:[{goodsType:'02',goodsCategory:'Z000',referenceGoodsId:'SMPPRO30',goodsName:'BlueShark Pro',goodsDetail:'30 days market research access'}],returnUrl:url,cancelUrl:url});
  const link=checkoutUrl(d.checkoutUrl);
  if(!link||d.currency!==CURRENCY||Number(d.totalFee)!==PRICE||typeof d.prepayId!=='string'||!/^[A-Za-z0-9]{1,19}$/.test(d.prepayId))throw Error('Invalid checkout response');
  return {link,prepay:d.prepayId};
