@@ -12,7 +12,8 @@ import ToolbarIcon from './toolbar-icon';
 import ReleaseMonitor from './release-monitor';
 import NewsFeed from './news-feed';
 import FeedHealth from './feed-health';
-import {PriceChart,CandleChart} from './terminal-charts';
+import {PriceChart} from './terminal-charts';
+import LiveMarketChart from './live-market-chart';
 import {feedHealth} from '../lib/feed-health';
 import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
@@ -329,7 +330,8 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <div className="techhead"><strong>Technical · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
     </div>
-    {cur&&isOk(cur)&&<>{cur.candles?.length?<CandleChart candles={cur.candles} label={TF_LABEL[tf]+' completed candles · '+cur.provider+(cur.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>:<PriceChart values={cur.closes} label={TF_LABEL[tf]+' closes · '+cur.provider+(cur.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>}<p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
+    <LiveMarketChart key={asset+tf} asset={asset} tf={tf}/>
+    {cur&&isOk(cur)&&<><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
 
     <div className="matrix" aria-label="All timeframes">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')+(tf===t?' active':'')} onClick={()=>setTf(t)}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
     {all.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={all.length}/><p title="Confluence = how many timeframes agree. More agreement means a clearer picture.">Timeframes agreeing: {bull} bullish · {bear} bearish · {all.length-bull-bear} neutral of {all.length}</p></>}

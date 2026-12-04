@@ -4,6 +4,8 @@ import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from '
 import ThemeToggle from '../theme-toggle';
 import ToolbarIcon from '../toolbar-icon';
 import StrategyChart,{type Toggles} from './chart';
+import LiveMarketChart from '../live-market-chart';
+import {STRATEGY_INTERVAL} from '../../lib/live-chart';
 import {alertsEnabled,inQuietHours,muted,process as processAlerts,quiet,setAlertsEnabled,setMuted,setQuiet,type Quiet} from './alerts';
 import {setSoundEnabled,useSound} from '../sound';
 import {ALL_TF,type StrategyResult,type TF} from '../../lib/strategies/types';
@@ -247,6 +249,7 @@ export default function Strategies(){
     <div><small>VALID SETUPS</small><strong><CountUp value={d.counts.validSetups}/></strong></div>
     <div><small>LAST SYNC</small><strong>{AGE(Date.now()-Date.parse(d.at))}</strong><span className={d.freshness?.stale?'down':'muted'}>{d.freshness?.label??'no data'}</span></div></div>
     <p className="muted">{d.instrument.label} · {d.storage.mode==='memory'?'Temporary paper history':'Local paper history'}</p><details className="brief-details"><summary>Data source details</summary><p>{d.instrument.note}</p></details></article>
+   <article><h2>Live market chart</h2><LiveMarketChart key={d.asset+d.tf} asset={d.asset} tf={STRATEGY_INTERVAL[d.tf]}/></article>
    <details className="fold-card"><summary>Trend breakdown &amp; agreement</summary><section className="two stretch"><Heatmap d={d} onPick={t=>{setTf(t);setOpen(null);}}/><Consensus d={d}/></section><Layers d={d}/></details>
    {d.tf==='W1'&&<WeeklyOverview/>}
 
