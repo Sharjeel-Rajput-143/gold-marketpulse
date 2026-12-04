@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import SiteSidebar from './site-sidebar';
 import {usePathname,useRouter} from 'next/navigation';
 import {dashboardPath,dashboardTab,legacyDashboardPath,type Tab} from '../lib/dashboard-routes';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
@@ -7,6 +7,8 @@ import {topNews} from '../lib/analysis';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
 import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
+import ReleaseMonitor from './release-monitor';
+import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
 import type {LivePrice,LivePrices} from '../lib/prices';
 import type {Asset,Event,News,Quote,Snapshot,TechError,TechSignal,TechSnapshot,Timeframe} from '../lib/types';
@@ -51,7 +53,7 @@ function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:bo
  const rows=useMemo(()=>events.filter(e=>(past||e.status==='postponed'||e.status==='cancelled'||(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t))&&(impact==='ALL'||e.impact===impact)),[events,impact,past,t>>>12]);
  const nextId=rows.find(e=>e.status==='upcoming')?.id;
  return <article id="calendar">
-  <div className="sectionhead"><div><h2>{compact?'Next events':'Economic calendar'}</h2>{!compact&&<p>Official Fed, BEA and FRED sources plus verified manual records · all times PKT · unknown values are never estimated</p>}</div>
+  <div className="sectionhead"><div><h2>{compact?'Next events':'Economic calendar'}</h2>{!compact&&<p>Official calendars · PKT</p>}</div>
    {!compact&&<div className="filters"><select aria-label="Impact" value={impact} onChange={e=>{setImpact(e.target.value);setLimit(EVENT_LIMIT);}}><option value="ALL">All impact</option><option value="HIGH">High impact</option><option value="MEDIUM">Medium</option></select>
     <label className="check"><input type="checkbox" checked={past} onChange={e=>setPast(e.target.checked)}/> Show released</label></div>}</div>
   <div className="tablewrap"><table className="caltable stack"><thead><tr><th>Date &amp; time (PKT)</th><th>Countdown</th><th>Event</th><th>Impact</th>{!compact&&<><th>Previous</th><th>Forecast</th><th>Actual</th></>}</tr></thead>
@@ -65,7 +67,7 @@ function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:bo
     {!rows.length&&<tr><td colSpan={compact?4:7}>No events match. Providers may be unavailable; see Operations → Sources.</td></tr>}</tbody></table></div>
   {compact&&<div className="more"><button onClick={onMore}>View full calendar →</button></div>}
   {!compact&&rows.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+EVENT_LIMIT)}>Show {Math.min(EVENT_LIMIT,rows.length-limit)} more</button><small>Showing {limit} of {rows.length}</small></div>}
-  {!compact&&<p className="muted">Forecast and actual values appear only when a verified source provides them (add them in Admin → Calendar events).</p>}
+  {!compact&&<p className="muted">— = not verified. Edit releases in Operations.</p>}
  </article>;
 }
 const ALERT_LIMIT=8;
@@ -73,7 +75,7 @@ function AlertsTable({alerts,onClear,now,compact=false,onMore}:{alerts:Alert[];o
  const [kind,setKind]=useState('ALL'),[limit,setLimit]=useState(compact?4:ALERT_LIMIT);
  const rows=useMemo(()=>alerts.map(a=>({a,i:describeAlert(a)})).filter(r=>kind==='ALL'||r.i.kind===kind),[alerts,kind]);
  return <article id="alerts">
-  <div className="sectionhead"><div><h2>{compact?'Recent alerts':'Alerts'} ({alerts.length})</h2>{!compact&&<p>What the market is likely to do next, and over what window. These are rule-based leans from charts and headlines, not guarantees. Stored in this browser only.</p>}</div>
+  <div className="sectionhead"><div><h2>{compact?'Recent alerts':'Alerts'} ({alerts.length})</h2>{!compact&&<p>Research alerts · Browser storage</p>}</div>
    {!compact&&<div className="filters"><select aria-label="Alert type" value={kind} onChange={e=>{setKind(e.target.value);setLimit(ALERT_LIMIT);}}><option value="ALL">All alerts</option>{KIND_OPTIONS.map(k=><option key={k[0]} value={k[0]}>{k[1]}</option>)}</select><button onClick={onClear} disabled={!alerts.length}>Clear all</button></div>}</div>
   <div className="tablewrap"><table className="alerttable stack"><thead><tr><th>When</th><th>Alert</th><th>Likely move</th><th>Expected window</th><th>What it means</th></tr></thead>
    <tbody>{rows.slice(0,limit).map(({a,i})=><tr key={a.id}>
@@ -135,7 +137,7 @@ function NotifPanel({sound,onSound,onTest,notif,onNotif}:{sound:boolean;onSound:
  return <article className="notifpanel"><h2>Notification settings</h2>
   <div className="grid"><div><strong>Sound</strong><p>{sound?'On: you will hear a beep for each new alert.':'Off: turn it on to hear a beep for each new alert.'}</p><div className="rowbtns"><button onClick={onSound}>{sound?'Turn off':'Turn on'}</button><button onClick={onTest}>Test sound</button></div></div>
    <div><strong>Desktop notifications</strong><p>{notif==='granted'?'On: pop-ups appear even when this tab is in the background.':notif==='denied'?'Blocked: allow notifications for this site in your browser settings, then reload.':notif==='unsupported'?'Not supported in this browser.':'Off: allow them to get pop-ups when this tab is in the background.'}</p>{notif==='default'&&<button onClick={onNotif}>Enable</button>}</div></div>
-  <p className="muted">Alerts only run while this page is open. Background tabs may be delayed by your browser, and nothing runs once the page is closed.</p></article>;
+  <p className="muted">Alerts require an open page; background tabs may lag.</p></article>;
 }
 function Sparkline({values}:{values:number[]}){
  if(values.length<2)return null;
@@ -256,8 +258,9 @@ export default function Dashboard(){
  useEffect(()=>{try{localStorage.setItem('mp-alerts',JSON.stringify(alerts));}catch{}},[alerts]);
  useEffect(()=>{
   for(const e of data?.events??[]){
+   if(e.status!=='upcoming'||e.timePrecision!=='datetime'||e.stale||e.verification==='unverified')continue;
    const min=(Date.parse(e.time)-now)/60000;
-   if(e.impact==='HIGH'&&min>0)for(const threshold of [5,15,30])if(min<=threshold&&min>threshold-2){notify(`event:${e.id}:${threshold}`,eventTitle(e.title,Math.ceil(min)),{dir:'MIXED'});break;}
+   if(e.impact==='HIGH'&&min>0)for(const threshold of [5,15,30,60])if(min<=threshold&&min>threshold-2){notify(`event:${e.id}:${threshold}`,eventTitle(e.title,Math.ceil(min)),{dir:'MIXED'});break;}
   }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[now,data]);
@@ -279,12 +282,10 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   return <section className="two topnews" id="topnews">{topArticle(n)}
    <article><div className="sectionhead"><h2>🕒 Latest news</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
-  <nav>{TABS.map(([id,label])=><Link key={id} href={dashboardPath(id)} className={tab===id?'active':''} aria-current={tab===id?'page':undefined}>{label}{id==='alerts'&&alerts.length>0&&<span className="count">{alerts.length}</span>}</Link>)}<Link href="/strategies">Strategies</Link><Link href="/orderflow">Order flow</Link><Link href="/scripts">Chart scripts</Link><Link href="/admin">Operations ↗</Link></nav>
-  <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
+ return <div className="shell"><SiteSidebar alertCount={alerts.length}/>
  <main id="overview">
-  <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
-   <div className="actions"><ThemeToggle/><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Desktop alerts: on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable desktop alerts'}</button><button onClick={()=>{void refresh();void refreshTech();}} disabled={busy}>{busy?'Refreshing…':'Refresh'}</button></div></header>
+  <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Gold & Bitcoin</p></div>
+   <div className="actions"><ThemeToggle/><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Alerts on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable alerts'}</button><button onClick={()=>{void refresh();void refreshTech();}} disabled={busy}>{busy?'Refreshing…':'Refresh'}</button></div></header>
   <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
   {error&&<p className="warning">Could not reach the server ({error}). Showing the last saved data.</p>}
 
@@ -299,6 +300,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
      <div className="matrix" aria-label="Technical signal by timeframe (click for details)" title="Click a timeframe for full analysis">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')} onClick={()=>{setTf(t);setTab('markets');}}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
      <p className={cls(s?.direction)}>Headline signal: {s?.direction??'WAITING'} · {s?.strength??0}/100 <span className="muted">({s?.itemsUsed??0} stories)</span></p>
     </article>;})}</section>
+   <ReleaseMonitor tech={tech}/>
    {topLatest(3)}
    <CalendarTable compact events={data?.events??[]} onMore={()=>setTab('calendar')}/>
    <AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/>
@@ -336,7 +338,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <dt>MACD</dt><dd>Compares two averages to show whether momentum is building up or fading.</dd>
     <dt>Timeframes agreeing</dt><dd>The coloured bar shows how many of the six timeframes are bullish (green), neutral (grey) or bearish (red).</dd>
     <dt>Headline score (0–100)</dt><dd>How strongly the last 24 hours of news lean one way. Repeats of the same story count once. It is not a probability.</dd></dl>
-   <p>These are simple, untested rules for context only. Prices are public reference data and can differ from your Exness chart. Not investment advice.</p></details>
+   <p>Unvalidated signals · Reference prices only.</p></details>
 
   </>}
 
@@ -363,9 +365,9 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </article>
   </>}
 
-  {tab==='calendar'&&<CalendarTable events={data?.events??[]}/>}
+  {tab==='calendar'&&<><ReleaseMonitor tech={tech}/><CalendarTable events={data?.events??[]}/></>}
   {tab==='alerts'&&<><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/><AlertsTable alerts={alerts} onClear={()=>setAlerts([])} now={now}/></>}
 
-  <footer>Experimental rule-based signals (EMA/RSI/MACD and headline phrases), not calibrated predictions. Prices are public reference data for BTC/USD and XAU/USD, not the Exness feed, so your Exness chart can differ by spread. Technical signals are computed on Binance BTC/USDT and PAXG (gold token) candles, which can sit about 1% from Exness levels: use them for direction, not entry prices. Not investment advice.</footer>
+  <footer>Research only · BTC/USDT and PAXG proxy candles · Not broker quotes · Unvalidated signals.</footer>
  </main></div>;
 }

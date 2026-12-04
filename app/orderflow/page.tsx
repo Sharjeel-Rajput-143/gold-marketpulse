@@ -1,4 +1,5 @@
 'use client';
+import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useState} from 'react';
 import ThemeToggle from '../theme-toggle';
 
@@ -41,11 +42,9 @@ export default function OrderFlow(){
  useEffect(()=>{setD(null);void load();const t=setInterval(()=>{if(!document.hidden)void load();},5000);return()=>clearInterval(t);},[load]);
  useEffect(()=>{const t=setInterval(()=>setAge(d?Math.round((Date.now()-Date.parse(d.at))/1000):0),1000);return()=>clearInterval(t);},[d]);
  const w5=d?.flow.windows[0];
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
-  <nav>{[['Overview','overview'],['Markets & signals','markets'],['News','news'],['Calendar','calendar'],['Alerts','alerts']].map(([t,k])=><a key={k} href={'/#'+k}>{t}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow" className="active">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin/strategies">Strategy admin ↗</a></nav>
-  <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Hypothetical levels only<br/>No trading execution</div></aside>
+ return <div className="shell"><SiteSidebar/>
  <main>
-  <header><div><small>ORDER FLOW · PUBLIC EXCHANGE DATA</small><h1>Order flow</h1><p>Where resting orders sit and who has been hitting the market. A snapshot from one exchange, refreshed every 5 seconds.</p></div><div className="actions"><ThemeToggle/></div></header>
+  <header><div><small>ORDER FLOW · PUBLIC EXCHANGE DATA</small><h1>Order flow</h1><p>Order book & aggressive trades · 5s refresh</p></div><div className="actions"><ThemeToggle/></div></header>
   <div className="selectors"><div><small>MARKET</small><div className="chiprow" role="tablist" aria-label="Market">{(['BTC','GOLD'] as const).map(a=><button key={a} role="tab" aria-selected={asset===a} className={asset===a?'active':''} onClick={()=>setAsset(a)}>{a==='BTC'?'Bitcoin · BTC/USDT':'Gold token · PAXG/USDT'}</button>)}</div></div></div>
   <article className="notice"><strong>Read this first.</strong> {d?d.source:'Loading…'}. {asset==='GOLD'&&<><b>PAXG is a gold-backed token, not XAU/USD</b>, and its book is much thinner. </>}This is <b>not the Exness order book</b> and it is not recorded over time, so there is no history heatmap, and pulled walls and hidden (iceberg) orders cannot be seen. Orders can be cancelled instantly: a wall shows where size is resting now, not where price will react. Nothing here is a trade signal.</article>
   {err&&!d&&<article><p className="warning">{err}</p></article>}
@@ -56,7 +55,7 @@ export default function OrderFlow(){
     <article><small>ABSORPTION (HEURISTIC)</small><h2>{ABS[d.flow.absorption.state]??d.flow.absorption.state}</h2><p className="muted">{d.flow.absorption.detail}</p></article>
    </section>
    <section className="two stretch">
-    <article><div className="sectionhead"><div><h2>Resting orders by price</h2><p>Size waiting within ±{d.book.rangePct}% of the mid price, in {compact(d.book.ladder.step)}-wide steps (USDT value). Longer, brighter bars = more size.</p></div></div><Ladder d={d}/></article>
+    <article><div className="sectionhead"><div><h2>Resting orders by price</h2><p>Depth ±{d.book.rangePct}% · Step {compact(d.book.ladder.step)} · USDT</p></div></div><Ladder d={d}/></article>
     <article><h2>Depth imbalance</h2><p>Buy-side minus sell-side resting size, as a share of both. Positive means more size waiting to buy.</p>
      <table className="heat"><thead><tr><th>Within</th><th>Bids</th><th>Asks</th><th>Imbalance</th></tr></thead><tbody>
       {d.book.bands.map(b=><tr key={b.pct}><td>±{b.pct}%</td><td className="num">{compact(b.bid)}</td><td className="num">{compact(b.ask)}</td><td><span className="imb"><i className={(b.imbalance??0)>=0?'pos':'neg'} style={{width:Math.min(50,Math.abs(b.imbalance??0)*50)+'%',[(b.imbalance??0)>=0?'left':'right']:'50%'}}/></span> <b className={(b.imbalance??0)>=0?'up':'down'}>{b.imbalance==null?'—':(b.imbalance>0?'+':'')+b.imbalance.toFixed(2)}</b></td></tr>)}</tbody></table>
@@ -66,7 +65,7 @@ export default function OrderFlow(){
       {!d.book.walls.ask.length&&!d.book.walls.bid.length&&<tr><td colSpan={5} className="muted">No band stands out from the rest of the book.</td></tr>}</tbody></table></article>
    </section>
    <section className="two stretch">
-    <article><h2>Who is hitting the market</h2><p>Per minute, aggressive buying minus aggressive selling over the last hour (green above the line = buyers, red = sellers), and the running total below.</p><DeltaChart m={d.flow.minutes}/>
+    <article><h2>Who is hitting the market</h2><p>Net aggressive trades · 60 min</p><DeltaChart m={d.flow.minutes}/>
      <table><thead><tr><th>Window</th><th>Aggressive buy</th><th>Aggressive sell</th><th>Delta</th></tr></thead><tbody>{d.flow.windows.map(w=><tr key={w.label}><td>{w.label}</td><td className="num">{compact(w.buy)}</td><td className="num">{compact(w.sell)}</td><td className={'num '+(w.delta>=0?'up':'down')}>{compact(w.delta)} {w.deltaPct!=null&&<small>({w.deltaPct}%)</small>}</td></tr>)}</tbody></table></article>
     <article><h2>Largest recent prints</h2><p>The biggest single trades in the latest {d.printSampleSeconds} seconds of activity. Side = who was the aggressor.</p>
      <table><thead><tr><th>Time (UTC)</th><th>Side</th><th>Price</th><th>Size (USDT)</th></tr></thead><tbody>{d.prints.map((p,i)=><tr key={i}><td>{new Date(p.time).toISOString().slice(11,19)}</td><td className={p.side==='buy'?'up':'down'}>{p.side==='buy'?'Buyer':'Seller'}</td><td className="num">{px(p.price)}</td><td className="num">{compact(p.notional)}</td></tr>)}
@@ -82,6 +81,6 @@ export default function OrderFlow(){
     <li>Context matters: combine this with the strategy signals, the news calendar and your own risk limits. Test any idea on a demo account first.</li></ul>
     {d.notes.map(n=><p key={n} className="muted">{n}</p>)}</article>
   </>}
-  <footer>Experimental market analysis for decision support, not investment advice. Source: public Binance spot data.</footer>
+  <footer>Research only · Binance spot data.</footer>
  </main></div>;
 }

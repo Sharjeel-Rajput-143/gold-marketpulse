@@ -1,4 +1,5 @@
 import './style.css';
+import './responsive.css';
 import SoundGate from './sound-gate';
 export const viewport={width:'device-width',initialScale:1,viewportFit:'cover' as const,themeColor:[{media:'(prefers-color-scheme: dark)',color:'#0a101b'},{media:'(prefers-color-scheme: light)',color:'#f3f6fb'}]};
 export const metadata={title:'MarketPulse | Market intelligence',description:'BTC and gold news monitoring'};

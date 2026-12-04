@@ -1,4 +1,5 @@
 'use client';
+import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useState} from 'react';
 import ThemeToggle from '../theme-toggle';
 import {SCRIPT_META as SCRIPTS} from '../../lib/scripts/meta';
@@ -80,11 +81,9 @@ export default function Scripts(){
  const price=info?.priceUsd??10,total=picks.length*price;
  const tag=(x:string)=>order?.granted.includes(x)&&order.status==='approved'?'✓ ':order?.items.includes(x)?'⏳ ':'🔒 ';
 
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
-  <nav>{[['Overview','overview'],['Markets & signals','markets'],['News','news'],['Calendar','calendar'],['Alerts','alerts']].map(([t,k])=><a key={k} href={'/#'+k}>{t}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts" className="active">Chart scripts</a><a href="/admin/strategies">Strategy admin ↗</a></nav>
-  <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Hypothetical levels only<br/>No trading execution</div></aside>
+ return <div className="shell"><SiteSidebar/>
  <main>
-  <header><div><small>CHART SCRIPTS · PAID ACCESS</small><h1>TradingView &amp; Exness scripts</h1><p>Locked by default. Request the scripts you want, pay the admin {usd(price)} per script, and once the admin approves you can copy each one: a separate button for TradingView Pine Script and another for the Exness Terminal (Indie).</p></div><div className="actions"><ThemeToggle/></div></header>
+  <header><div><small>CHART SCRIPTS · PAID ACCESS</small><h1>TradingView &amp; Exness scripts</h1><p>TradingView & Exness · {usd(price)} per script · Admin approval</p></div><div className="actions"><ThemeToggle/></div></header>
   <article><h2>How it works</h2><ol className="list">
    <li><b>Choose</b> the scripts you want below and send a request. Each script costs <b>{usd(price)}</b>.</li>
    <li><b>Save your access code.</b> It is shown once, right after you send the request. It is your key: without it nobody can open your order.</li>
@@ -97,13 +96,13 @@ export default function Scripts(){
    <CopyField label="Copy order ID" value={created.id}/><CopyField label="Copy access code" value={created.code}/>
    <h3>Payment</h3><p style={{whiteSpace:'pre-wrap'}}>{created.paymentInstructions}</p>
    <p className="muted">After you pay, the admin confirms and approves. Quote your order ID when you pay.</p>
-   {!created.persistent&&<p className="warning">This site is running without permanent storage, so a restart can erase open requests. Keep your payment proof and message the admin if your order is missing.</p>}
+   {!created.persistent&&<p className="warning">Storage is temporary. Save your access code and payment proof.</p>}
    <p><button onClick={()=>setCreated(null)}>I have saved my code</button></p></article>}
 
   {order&&<article><div className="sectionhead"><div><h2>Your order {order.id}</h2><p><span className={'pill '+order.status}>{STATUS[order.status]}</span> · {order.items.length} script{order.items.length===1?'':'s'} · {usd(order.amountUsd)} · {order.paid?'payment confirmed':'payment not confirmed yet'}</p></div>
     <div className="rowbtns"><button onClick={()=>creds&&check(creds)}>Refresh status</button><button onClick={forget}>Forget on this device</button></div></div>
    {order.adminNote&&<p><b>Message from the admin:</b> {order.adminNote}</p>}
-   {order.status==='pending'&&<p className="muted">Pay the admin as instructed. When payment is confirmed and the request is approved, the copy buttons appear below. Press “Refresh status” to check.</p>}
+   {order.status==='pending'&&<p className="muted">Pay as instructed, then refresh status after approval.</p>}
    <ul className="list">{order.items.map(x=><li key={x}>{SCRIPTS.find(m=>m.id===x)?.name??x}: {order.granted.includes(x)&&order.status==='approved'?'released':order.status==='pending'?'waiting':'locked'}</li>)}</ul></article>}
 
   <div className="selectors"><div><small>STRATEGY {order?'· ✓ released  ⏳ requested  🔒 locked':'· 🔒 locked'}</small><div className="chiprow" role="tablist" aria-label="Strategy">{SCRIPTS.map(x=><button key={x.id} role="tab" aria-selected={x.id===id} className={x.id===id?'active':''} onClick={()=>setId(x.id)}>{tag(x.id)}{x.id.toUpperCase()}</button>)}</div></div></div>

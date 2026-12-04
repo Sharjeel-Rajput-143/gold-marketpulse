@@ -1,4 +1,5 @@
 'use client';
+import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import ThemeToggle from '../theme-toggle';
 import StrategyChart,{type Toggles} from './chart';
@@ -49,7 +50,7 @@ function Chips<T extends string>({value,options,onChange,label,fmt=(x:T)=>x}:{va
 function Heatmap({d,onPick}:{d:Payload;onPick:(t:TF)=>void}){
  const dc=(x:string)=>x==='BULLISH'?'up':x==='BEARISH'?'down':'';
  const lab=(x:string)=>x==='BULLISH'?'Bullish':x==='BEARISH'?'Bearish':'Neutral';
- return <article><div className="sectionhead"><div><h2>Multi-timeframe trend heatmap</h2><p>One row per timeframe: trend, EMA order, momentum (RSI + MACD), structure (confirmed swings), volatility and how many strategy families agree. Click a row to analyse that timeframe.</p></div></div>
+ return <article><div className="sectionhead"><div><h2>Multi-timeframe trend heatmap</h2><p>Select a timeframe to inspect trend and confluence.</p></div></div>
   <div className="tablewrap"><table className="heat stack"><thead><tr><th>Timeframe</th><th>Trend</th><th>EMA alignment</th><th>Momentum</th><th>Structure</th><th>Volatility</th><th>Families agree</th><th>Overall</th></tr></thead>
    <tbody>{d.heatmap.map((r,ri)=><tr key={r.tf} style={{...stagger(ri),cursor:'pointer'}} className={'rowin '+(r.tf===d.tf?'next':'')} onClick={()=>onPick(r.tf as TF)}>
     <td data-label="Timeframe"><strong>{r.tf}</strong>{r.stale&&<span className="badge stale" title={r.error??'Data stale'}>STALE</span>}<small>{r.regime}</small></td>
@@ -68,7 +69,7 @@ function Consensus({d}:{d:Payload}){
   <div className="tablewrap"><table className="compact"><tbody>{c.breakdown.map(b=><tr key={b.name}><td>{b.name}</td><td className="num">{Math.round(b.weight*100)}%</td><td className={'num '+(b.value&&b.value>0?'up':b.value&&b.value<0?'down':'')}>{b.value===null?'n/a':b.value>0?'bullish':b.value<0?'bearish':'neutral'}</td><td className="muted">{b.detail}</td></tr>)}</tbody></table></div>
   {c.agreements.length>0&&<><strong>Agreeing</strong><ul className="list">{c.agreements.map(a=><li key={a}>{a}</li>)}</ul></>}
   {c.conflicts.length>0&&<><strong className="down">Conflicts / filters</strong><ul className="list">{c.conflicts.map(a=><li key={a}>{a}</li>)}</ul></>}
-  <p className="muted">{c.note} Similar strategies are grouped into families and counted once. Weights are the specification's defaults and are unvalidated.</p></article>;
+  <p className="muted">{c.note} One vote per family · Unvalidated weights.</p></article>;
 }
 
 
@@ -87,7 +88,7 @@ function Layers({d}:{d:Payload}){
     <td data-label="Timeframes">{l.parts.length?l.parts.map(p=><span key={p.tf} className={'tfchip '+dcls(p.overall)} onClick={()=>{}}>{p.tf}</span>):<span className="muted">no data</span>}</td>
     <td data-label="Bias" className={'bias '+dcls(l.label)}>{l.label}</td><td data-label="Score" className="num">{l.score===null?'—':`${l.score>0?'+':''}${l.score}`}</td>
     <td data-label="Families">{l.families.length?l.families.map(f=>`${f.family}: ${f.direction.toLowerCase()}`).join(' · '):<span className="muted">none directional</span>}</td></tr>)}</tbody></table></div>
-  <p className="muted">Score = share of agreeing timeframe readings and strategy families (one vote per family), from −100 to +100. It is an evidence summary, not a probability.</p></article>;
+  <p className="muted">Agreement score −100 to +100 · Not a probability.</p></article>;
 }
 
 type Weekly={at:string;assets:Record<'BTC'|'GOLD',{symbol:string;source:string;note:string;candles:number;stale:boolean;freshness:string;outlook:any}>};
@@ -96,7 +97,7 @@ function WeeklyOverview(){
  const [w,setW]=useState<Weekly|null>(null),[err,setErr]=useState('');
  useEffect(()=>{let live=true;const f=async()=>{try{const r=await fetch('/api/strategies/weekly');if(!r.ok)throw Error(`HTTP ${r.status}`);const j=await r.json();if(live){setW(j);setErr('');}}catch(e){if(live)setErr(String((e as Error).message));}};void f();const i=setInterval(()=>{if(!document.hidden)void f();},120000);return()=>{live=false;clearInterval(i);};},[]);
  if(!w)return <article><div className="sectionhead"><h2>Weekly market outlook</h2></div>{err?<p className="warning">Weekly outlook unavailable ({err}).</p>:<div className="skel-wrap"><div className="skeleton" style={{width:'70%'}}/><div className="skeleton" style={{width:'50%'}}/></div>}</article>;
- return <article><div className="sectionhead"><div><h2>Weekly market outlook</h2><p>Major trend and structure from completed weekly candles only. The forming week is never used, and weekly context is kept apart from M1/M3 scalping signals.</p></div></div>
+ return <article><div className="sectionhead"><div><h2>Weekly market outlook</h2><p>Completed weekly candles · Separate from scalping.</p></div></div>
   <div className="weekgrid">{(['GOLD','BTC'] as const).map(a=>{const x=w.assets[a],o=x.outlook;
    return <div key={a} className="weekcol"><h3>{a==='BTC'?'Bitcoin · BTC/USD':'Gold · XAU/USD'}</h3><small className="muted">{x.source} · {x.candles} weekly candles · {x.freshness}</small>
     {!o.available?<p className="warning">{o.reason}</p>:<>
@@ -136,7 +137,7 @@ function Backtest({asset,tf,id}:{asset:string;tf:TF;id:string}){
     <BtRow label="All" s={r.overall}/><BtRow label="Earlier 70% (in-sample)" s={r.inSample}/><BtRow label="Latest 30% (out-of-sample)" s={r.outOfSample}/>
     {Object.entries(r.byDirection).map(([k,v])=><BtRow key={k} label={k} s={v}/>)}{Object.entries(r.bySession).map(([k,v])=><BtRow key={k} label={k} s={v}/>)}{Object.entries(r.byRegime).map(([k,v])=><BtRow key={k} label={`Regime: ${k}`} s={v}/>)}</tbody></table></div>
    <ul className="list">{r.notes.map((n,i)=><li key={i+n}>{n}</li>)}</ul></div>)}
-  {!d&&<p className="muted">Replays the strategy on the candles loaded right now. A short window can say very little: win rates stay hidden below 30 closed trades.</p>}</div>;
+  {!d&&<p className="muted">Sample backtest · Win rate hidden below 30 trades.</p>}</div>;
 }
 
 function Card({c,d,i,open,onToggle,toggles,setToggles,onMute,isMuted}:{c:StrategyCard;i:number;d:Payload;open:boolean;onToggle:()=>void;toggles:Toggles;setToggles:(t:Toggles)=>void;onMute:()=>void;isMuted:boolean}){
@@ -216,9 +217,7 @@ export default function Strategies(){
  const livePrice=live?.prices[asset]?.price??d?.price??null;
  const switchAsset=(a:Asset)=>{setAsset(a);setTf(DEFAULT_TF[a]);setOpen(null);};
 
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
-  <nav>{[['Overview','overview'],['Markets & signals','markets'],['News','news'],['Calendar','calendar'],['Alerts','alerts']].map(([t,id])=><a key={id} href={'/#'+id}>{t}</a>)}<a href="/strategies" className="active">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin/strategies">Strategy admin ↗</a><a href="/admin">Operations ↗</a></nav>
-  <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Hypothetical levels only<br/>No trading execution</div></aside>
+ return <div className="shell"><SiteSidebar/>
  <main>
   {busy&&<div className="scanbar" aria-hidden/>}
   <header><div><small>MULTI-STRATEGY MARKET SCANNER</small><h1>Strategies</h1><p>Technical setups from completed candles · Pakistan time (PKT)</p></div>
@@ -231,7 +230,7 @@ export default function Strategies(){
   <div className="selectors"><div><small>ASSET</small><Chips value={asset} options={['BTC','GOLD'] as const} onChange={switchAsset} label="Asset" fmt={x=>x==='BTC'?'Bitcoin · BTC/USD':'Gold · XAU/USD'}/></div>
    <div><small>TIMEFRAME</small><Chips value={tf} options={ALL_TF} onChange={t=>{setTf(t);setOpen(null);}} label="Timeframe"/></div></div>
   {err&&<p className="warning">Could not load strategies ({err}). Showing the last result if available.</p>}
-  <p className="muted notice-line">Alerts only run while this page is open, and background tabs may be delayed. Nothing here places or modifies broker orders.</p>
+  <p className="muted notice-line">Alerts require an open page · No broker orders.</p>
   <div className="quiet"><label className="check"><input type="checkbox" checked={q.on} onChange={e=>{const n={...q,on:e.target.checked};setQ(n);setQuiet(n);}}/> Quiet hours (Pakistan time)</label>
    <input type="time" aria-label="Quiet hours start" value={q.from} onChange={e=>{const n={...q,from:e.target.value};setQ(n);setQuiet(n);}}/><span>to</span><input type="time" aria-label="Quiet hours end" value={q.to} onChange={e=>{const n={...q,to:e.target.value};setQ(n);setQuiet(n);}}/>
    <span className="muted">{q.on?(inQuietHours()?'Active now: alerts are still listed but make no sound or popup.':'Alerts are silent during this window.'):'Off'}</span></div>
@@ -251,7 +250,7 @@ export default function Strategies(){
    <Layers d={d}/>
    {d.tf==='W1'&&<WeeklyOverview/>}
 
-   <article><div className="sectionhead"><div><h2>Strategies on {d.tf} ({shown.length})</h2><p>Each strategy evaluates completed candles only and never repaints. Confirmed signals are recorded as paper trades.</p></div></div>
+   <article><div className="sectionhead"><div><h2>Strategies on {d.tf} ({shown.length})</h2><p>Completed candles · Paper trades only.</p></div></div>
     <div className="filters wide">
      <select aria-label="Category" value={fCat} onChange={e=>setFCat(e.target.value)}><option value="ALL">All categories</option>{cats.map(c=><option key={c}>{c}</option>)}</select>
      <select aria-label="Direction" value={fDir} onChange={e=>setFDir(e.target.value)}><option value="ALL">Any direction</option><option value="BULLISH">Bullish</option><option value="BEARISH">Bearish</option></select>
@@ -263,7 +262,7 @@ export default function Strategies(){
     <div className="stratgrid">{shown.map((c,ci)=><Card key={c.id} i={ci} c={c} d={d} open={open===c.id} onToggle={()=>setOpen(open===c.id?null:c.id)} toggles={toggles} setToggles={setToggles} isMuted={!!mute[c.id]} onMute={()=>{setMuted(c.id,!mute[c.id]);setMute(muted());}}/>)}
      {!shown.length&&<p>No strategies match these filters on {d.tf}.</p>}</div></article>
   </div>}
-  <footer>Experimental technical analysis for decision support, not investment advice. No strategy here has been backtested or shown to be profitable; "UNTESTED" strategies are shown with their paper-trading sample size. Win rates appear only after 30 closed paper trades. Prices come from public markets, not the Exness feed, and can differ from your Exness chart.</footer>
+  <footer>Research only · Unvalidated strategies · Reference prices, not broker quotes.</footer>
  </main></div>;
 }
 void (null as unknown as StrategyResult);
