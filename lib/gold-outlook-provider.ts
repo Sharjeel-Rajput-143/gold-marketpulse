@@ -4,7 +4,7 @@ import {TF_MS} from './strategies/types';
 import {getSnapshot} from './sync';
 import {livePrices} from './prices';
 import {store} from './storage';
-import {selectiveDirection,spotObservation,advance,accuracy,type RecordRow} from './gold-direction';
+import {selectiveDirection,spotObservation,advance,accuracy,VERSION,type RecordRow} from './gold-direction';
 import {macroObservation,eventContext,outlook,recentRange,type Frame,type Macro,type MacroId} from './gold-outlook';
 const IDS:MacroId[]=['DTWEXBGS','DFII10'];
 let cache:{at:number;values:Macro[]}|undefined;
@@ -23,7 +23,8 @@ async function macro(){
  })).then(rows=>{const values=rows.filter((x):x is Macro=>x!==null);cache={at:Date.now(),values};return values;}).finally(()=>{pending=undefined;});
  return pending;
 }
-export async function goldOutlook(){
+async function computeGoldOutlook(){
+ const started=Date.now();
  const [candles,snapshot,prices,context]=await Promise.all([getAll('GOLD',['M15','H1','H4']),getSnapshot().catch(()=>null),livePrices().catch(()=>null),macro()]);
  const now=Date.now();
  const frames:Frame[]=(['M15','H1','H4'] as const).map(tf=>{
@@ -33,13 +34,28 @@ export async function goldOutlook(){
  const spot=prices?.prices.GOLD,spotAge=spot?.providerAt?now-Date.parse(spot.providerAt):NaN;
  const spotFresh=!!spot&&spot.source==='Gold API XAU/USD spot'&&Number.isFinite(spotAge)&&spotAge>=0&&spotAge<=180_000;
  const sourceIds=['fed-fomc-calendar','bea-schedule','bls-calendar'];
- const coverage=sourceIds.every(id=>snapshot?.sources.some(s=>s.id===id&&s.ok&&!s.stale));
+ const snapshotAge=snapshot?now-Date.parse(snapshot.at):NaN;
+ const coverage=Number.isFinite(snapshotAge)&&snapshotAge>=0&&snapshotAge<=120_000&&sourceIds.every(id=>snapshot?.sources.some(s=>s.id===id&&s.ok&&!s.stale));
  const news=eventContext(snapshot?.events??[],coverage,now);
  const set=candles.sets.M15;
  const range=set?recentRange(set.bars,set.source,now):null;
  const headline=snapshot?.signals.find(s=>s.asset==='GOLD')??null;
  const decision=selectiveDirection({frames,range,macro:context,headline,newsRisk:news.risk,spot:spotObservation(spot,now),now});
  const st=store();
- const history=await st.update<RecordRow[]>('gold-direction-history',[],old=>advance(old,decision,spotObservation(spot,now),now));
- return {decision,accuracy:accuracy(history),accuracyStorage:st.mode,at:new Date(now).toISOString(),spot:spot??null,spotFresh,frames,range,macro:context,macroConfigured:!!process.env.FRED_API_KEY,news,headline,outlook:outlook({frames,headline,macro:context,news,spotFresh,range}),note:'Technical candles are PAXG gold-token reference data, not broker XAUUSD candles. Daily FRED data may be delayed. No probability or trade recommendation.'};
+ let history:RecordRow[]=[];
+ let accuracyStorage:'local-json'|'memory'|'unavailable'=st.mode;
+ try{history=await st.update<RecordRow[]>('gold-direction-history',[],old=>advance(old,decision,spotObservation(spot,now),now));}
+ catch{accuracyStorage='unavailable';}
+ const quality=accuracy(history);
+ // No raw headlines, credentials or personal data in the diagnostic event.
+ console.info(JSON.stringify({event:'gold-outlook',version:VERSION,durationMs:Date.now()-started,decision:decision.direction??'WAIT',reason:decision.reason,spotFresh:!!spotObservation(spot,now),calendarCoverage:coverage,frames:frames.map(f=>({tf:f.tf,stale:f.stale})),macroCount:context.length,historyStorage:accuracyStorage,resolved:quality.resolved}));
+ return {decision,accuracy:quality,accuracyStorage,at:new Date(now).toISOString(),spot:spot??null,spotFresh,frames,range,macro:context,macroConfigured:!!process.env.FRED_API_KEY,news,headline,outlook:outlook({frames,headline,macro:context,news,spotFresh,range}),note:'Technical candles are PAXG gold-token reference data, not broker XAUUSD candles. Daily FRED data may be delayed. No probability or trade recommendation.'};
+}
+
+// Concurrent requests within a server instance share one computation. No cross-instance guarantee.
+let outlookPending:ReturnType<typeof computeGoldOutlook>|undefined;
+export function goldOutlook(){
+ if(outlookPending)return outlookPending;
+ outlookPending=computeGoldOutlook().finally(()=>{outlookPending=undefined;});
+ return outlookPending;
 }
