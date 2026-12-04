@@ -46,7 +46,7 @@ export default function OrderFlow(){
  <main>
   <header><div><small>ORDER FLOW · PUBLIC EXCHANGE DATA</small><h1>Order flow</h1><p>Order book & aggressive trades · 5s refresh</p></div><div className="actions"><ThemeToggle/></div></header>
   <div className="selectors"><div><small>MARKET</small><div className="chiprow" role="tablist" aria-label="Market">{(['BTC','GOLD'] as const).map(a=><button key={a} role="tab" aria-selected={asset===a} className={asset===a?'active':''} onClick={()=>setAsset(a)}>{a==='BTC'?'Bitcoin · BTC/USDT':'Gold token · PAXG/USDT'}</button>)}</div></div></div>
-  <article className="notice"><strong>Read this first.</strong> {d?d.source:'Loading…'}. {asset==='GOLD'&&<><b>PAXG is a gold-backed token, not XAU/USD</b>, and its book is much thinner. </>}This is <b>not the Exness order book</b> and it is not recorded over time, so there is no history heatmap, and pulled walls and hidden (iceberg) orders cannot be seen. Orders can be cancelled instantly: a wall shows where size is resting now, not where price will react. Nothing here is a trade signal.</article>
+  <article className="notice"><strong>Live exchange snapshot</strong><p>{d?d.source:'Connecting…'} · {asset==='GOLD'?'PAXG token, not XAU/USD. ':''}Not broker order flow.</p><details className="brief-details"><summary>Data limitations</summary><p>One exchange only. No historical order-book heatmap or hidden orders. Resting orders may be cancelled; they do not predict price.</p></details></article>
   {err&&!d&&<article><p className="warning">{err}</p></article>}
   {d&&<>
    <section className="statgrid">
@@ -56,30 +56,30 @@ export default function OrderFlow(){
    </section>
    <section className="two stretch">
     <article><div className="sectionhead"><div><h2>Resting orders by price</h2><p>Depth ±{d.book.rangePct}% · Step {compact(d.book.ladder.step)} · USDT</p></div></div><Ladder d={d}/></article>
-    <article><h2>Depth imbalance</h2><p>Buy-side minus sell-side resting size, as a share of both. Positive means more size waiting to buy.</p>
-     <table className="heat"><thead><tr><th>Within</th><th>Bids</th><th>Asks</th><th>Imbalance</th></tr></thead><tbody>
-      {d.book.bands.map(b=><tr key={b.pct}><td>±{b.pct}%</td><td className="num">{compact(b.bid)}</td><td className="num">{compact(b.ask)}</td><td><span className="imb"><i className={(b.imbalance??0)>=0?'pos':'neg'} style={{width:Math.min(50,Math.abs(b.imbalance??0)*50)+'%',[(b.imbalance??0)>=0?'left':'right']:'50%'}}/></span> <b className={(b.imbalance??0)>=0?'up':'down'}>{b.imbalance==null?'—':(b.imbalance>0?'+':'')+b.imbalance.toFixed(2)}</b></td></tr>)}</tbody></table>
-     <h3>Largest walls</h3><p className="muted">A wall is a price band holding at least 3× the typical size. They can vanish at any moment.</p>
-     <table><thead><tr><th>Side</th><th>Price</th><th>Size (USDT)</th><th>From mid</th><th>× typical</th></tr></thead><tbody>
+    <article><h2>Depth imbalance</h2><p>Positive = more resting buy size.</p>
+     <div className="tablewrap"><table className="heat"><thead><tr><th>Within</th><th>Bids</th><th>Asks</th><th>Imbalance</th></tr></thead><tbody>
+      {d.book.bands.map(b=><tr key={b.pct}><td>±{b.pct}%</td><td className="num">{compact(b.bid)}</td><td className="num">{compact(b.ask)}</td><td><span className="imb"><i className={(b.imbalance??0)>=0?'pos':'neg'} style={{width:Math.min(50,Math.abs(b.imbalance??0)*50)+'%',[(b.imbalance??0)>=0?'left':'right']:'50%'}}/></span> <b className={(b.imbalance??0)>=0?'up':'down'}>{b.imbalance==null?'—':(b.imbalance>0?'+':'')+b.imbalance.toFixed(2)}</b></td></tr>)}</tbody></table></div>
+     <h3>Largest walls</h3><p className="muted">≥3× typical depth · Orders may disappear.</p>
+     <div className="tablewrap"><table><thead><tr><th>Side</th><th>Price</th><th>Size (USDT)</th><th>From mid</th><th>× typical</th></tr></thead><tbody>
       {[...d.book.walls.ask.map(w=>['Sell',w] as const),...d.book.walls.bid.map(w=>['Buy',w] as const)].map(([s,w])=><tr key={s+w.price}><td className={s==='Buy'?'up':'down'}>{s}</td><td className="num">{px(w.price)}</td><td className="num">{compact(w.notional)}</td><td className="num">{w.distancePct}%</td><td className="num">{w.multiple}×</td></tr>)}
-      {!d.book.walls.ask.length&&!d.book.walls.bid.length&&<tr><td colSpan={5} className="muted">No band stands out from the rest of the book.</td></tr>}</tbody></table></article>
+      {!d.book.walls.ask.length&&!d.book.walls.bid.length&&<tr><td colSpan={5} className="muted">No band stands out from the rest of the book.</td></tr>}</tbody></table></div></article>
    </section>
    <section className="two stretch">
-    <article><h2>Who is hitting the market</h2><p>Net aggressive trades · 60 min</p><DeltaChart m={d.flow.minutes}/>
-     <table><thead><tr><th>Window</th><th>Aggressive buy</th><th>Aggressive sell</th><th>Delta</th></tr></thead><tbody>{d.flow.windows.map(w=><tr key={w.label}><td>{w.label}</td><td className="num">{compact(w.buy)}</td><td className="num">{compact(w.sell)}</td><td className={'num '+(w.delta>=0?'up':'down')}>{compact(w.delta)} {w.deltaPct!=null&&<small>({w.deltaPct}%)</small>}</td></tr>)}</tbody></table></article>
-    <article><h2>Largest recent prints</h2><p>The biggest single trades in the latest {d.printSampleSeconds} seconds of activity. Side = who was the aggressor.</p>
-     <table><thead><tr><th>Time (UTC)</th><th>Side</th><th>Price</th><th>Size (USDT)</th></tr></thead><tbody>{d.prints.map((p,i)=><tr key={i}><td>{new Date(p.time).toISOString().slice(11,19)}</td><td className={p.side==='buy'?'up':'down'}>{p.side==='buy'?'Buyer':'Seller'}</td><td className="num">{px(p.price)}</td><td className="num">{compact(p.notional)}</td></tr>)}
-      {!d.prints.length&&<tr><td colSpan={4} className="muted">No trade data.</td></tr>}</tbody></table>
-     <p className="muted">Single prints are small next to the whole market: one large order is usually split into many trades.</p></article>
+    <article><h2>Aggressive buy/sell volume</h2><p>Net aggressive trades · 60 min</p><DeltaChart m={d.flow.minutes}/>
+     <div className="tablewrap"><table><thead><tr><th>Window</th><th>Aggressive buy</th><th>Aggressive sell</th><th>Delta</th></tr></thead><tbody>{d.flow.windows.map(w=><tr key={w.label}><td>{w.label}</td><td className="num">{compact(w.buy)}</td><td className="num">{compact(w.sell)}</td><td className={'num '+(w.delta>=0?'up':'down')}>{compact(w.delta)} {w.deltaPct!=null&&<small>({w.deltaPct}%)</small>}</td></tr>)}</tbody></table></div></article>
+    <article><h2>Largest recent trades</h2><p>Largest trades · Last {d.printSampleSeconds}s</p>
+     <div className="tablewrap"><table><thead><tr><th>Time (UTC)</th><th>Side</th><th>Price</th><th>Size (USDT)</th></tr></thead><tbody>{d.prints.map((p,i)=><tr key={i}><td>{new Date(p.time).toISOString().slice(11,19)}</td><td className={p.side==='buy'?'up':'down'}>{p.side==='buy'?'Buyer':'Seller'}</td><td className="num">{px(p.price)}</td><td className="num">{compact(p.notional)}</td></tr>)}
+      {!d.prints.length&&<tr><td colSpan={4} className="muted">No trade data.</td></tr>}</tbody></table></div>
+     <p className="muted">Large orders may be split across trades.</p></article>
    </section>
    {d.errors.length>0&&<article className="notice"><b>Partly unavailable:</b> {d.errors.join('; ')}</article>}
-   <article><h2>How to read this page</h2><ul className="list">
+   <article><details className="fold-inner"><summary>How to read order flow</summary><ul className="list">
     <li><b>Resting orders</b> are limit orders waiting for a match. Bigger bars mean more money queued at that price. Price often pauses near a large wall, but walls are cancelled and re-placed constantly.</li>
     <li><b>Imbalance</b> compares the two sides of the book. It describes the queue right now, and it is easily moved by one trader.</li>
     <li><b>Delta</b> is aggressive buying (market orders hitting the sell side) minus aggressive selling. A rising cumulative delta with a rising price is buyers in control; a rising price with falling cumulative delta is a weaker move.</li>
     <li><b>Absorption</b> flags one-sided aggressive volume that price failed to follow. It is a pattern from the last 5 minutes of candles, it can appear by chance in a quiet market, and it does not see hidden orders.</li>
     <li>Context matters: combine this with the strategy signals, the news calendar and your own risk limits. Test any idea on a demo account first.</li></ul>
-    {d.notes.map(n=><p key={n} className="muted">{n}</p>)}</article>
+    {d.notes.map(n=><p key={n} className="muted">{n}</p>)}</details></article>
   </>}
   <footer>Research only · Binance spot data.</footer>
  </main></div>;

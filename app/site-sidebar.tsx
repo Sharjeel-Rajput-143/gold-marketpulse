@@ -3,9 +3,11 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useEffect,useId,useRef,useState} from 'react';
 const groups=[
- ['Markets',[['/','Overview'],['/markets','Markets'],['/gold-outlook','Gold outlook'],['/news','News'],['/calendar','Calendar'],['/alerts','Alerts']]],
- ['Sessions',[['/sessions/asian','Asian'],['/sessions/new-york','New York']]],
- ['Tools',[['/strategies','Strategies'],['/orderflow','Order flow'],['/scripts','Chart scripts'],['/admin','Operations']]]
+ ['Market intelligence',[['/','Overview'],['/gold-outlook','Gold outlook'],['/markets','Markets']]],
+ ['News & alerts',[['/calendar','Calendar'],['/news','Headlines'],['/alerts','Alerts']]],
+ ['Sessions',[['/sessions/asian','Asian session'],['/sessions/new-york','New York session']]],
+ ['Tools',[['/strategies','Strategies'],['/orderflow','Order flow'],['/scripts','Chart scripts']]]
+,['Administration',[['/admin','Operations']]]
 ] as const;
 export default function SiteSidebar({alertCount=0}:{alertCount?:number}){
  const path=usePathname(),[open,setOpen]=useState(false),id=useId(),toggle=useRef<HTMLButtonElement>(null);

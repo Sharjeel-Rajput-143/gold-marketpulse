@@ -1,5 +1,6 @@
 'use client';
 import SiteSidebar from './site-sidebar';
+import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {dashboardPath,dashboardTab,legacyDashboardPath,type Tab} from '../lib/dashboard-routes';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
@@ -61,14 +62,14 @@ function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:bo
    <tbody>{rows.slice(0,limit).map(e=><tr key={e.id} className={e.id===nextId?'next':e.status==='released'?'done':''}>
     <td className="nowrap" data-label="When (PKT)">{dayBadge(e,t)}{e.timePrecision==='date'?<>{new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'})}<small>time not published</small></>:<>{new Date(e.time).toLocaleDateString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'medium'})}<small>{new Date(e.time).toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi',timeStyle:'short'})}</small></>}</td>
     <td className="nowrap" data-label="Countdown">{e.id===nextId&&<span className="badge next">NEXT</span>}<EventCountdown e={e} t={t}/></td>
-    <td className="headline" data-label=""><a href={e.url||'#'} target="_blank" rel="noreferrer">{e.title}{e.url?' ↗':''}</a>{!compact&&EVENT_WHY[e.type]&&<small className="why">{EVENT_WHY[e.type]}</small>}
+    <td className="headline" data-label=""><a href={e.url||'#'} target="_blank" rel="noreferrer">{e.title}{e.url?' ↗':''}</a>{!compact&&EVENT_WHY[e.type]&&<details className="inline-details"><summary>Why it matters</summary><p>{EVENT_WHY[e.type]}</p></details>}
      <div className="badges"><span className="muted">{e.type.replace('_',' ')}</span><span className={'badge '+(e.verification==='unverified'?'':'both')}>{e.verification.replace('-',' ')}</span>{e.stale&&<span className="badge stale" title="Provider failed or has not refreshed recently; showing the last collected data.">STALE</span>}</div></td>
     <td data-label="Impact"><span className={'imp '+e.impact}>{e.impact}</span></td>
     {!compact&&<><td className="num" data-label="Previous">{na(e.previous)}</td><td className="num" data-label="Forecast" title={e.forecast===null?'Consensus forecast not available from free sources':undefined}>{na(e.forecast)}</td><td className="num" data-label="Actual">{na(e.actual)}</td></>}</tr>)}
-    {!rows.length&&<tr><td colSpan={compact?4:7}>No events match. Providers may be unavailable; see Operations → Sources.</td></tr>}</tbody></table></div>
+    {!rows.length&&<tr><td colSpan={compact?4:7}>No matching events. Check data status or filters.</td></tr>}</tbody></table></div>
   {compact&&<div className="more"><button onClick={onMore}>View full calendar →</button></div>}
   {!compact&&rows.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+EVENT_LIMIT)}>Show {Math.min(EVENT_LIMIT,rows.length-limit)} more</button><small>Showing {limit} of {rows.length}</small></div>}
-  {!compact&&<p className="muted">— = not verified. Edit releases in Operations.</p>}
+  {!compact&&<p className="muted">— = unavailable or unverified.</p>}
  </article>;
 }
 const ALERT_LIMIT=8;
@@ -76,16 +77,16 @@ function AlertsTable({alerts,onClear,now,compact=false,onMore}:{alerts:Alert[];o
  const [kind,setKind]=useState('ALL'),[limit,setLimit]=useState(compact?4:ALERT_LIMIT);
  const rows=useMemo(()=>alerts.map(a=>({a,i:describeAlert(a)})).filter(r=>kind==='ALL'||r.i.kind===kind),[alerts,kind]);
  return <article id="alerts">
-  <div className="sectionhead"><div><h2>{compact?'Recent alerts':'Alerts'} ({alerts.length})</h2>{!compact&&<p>Research alerts · Browser storage</p>}</div>
+  <div className="sectionhead"><div><h2>{compact?'Recent alerts':'Alerts'} ({alerts.length})</h2>{!compact&&<p>Saved on this device · Indicative bias only</p>}</div>
    {!compact&&<div className="filters"><select aria-label="Alert type" value={kind} onChange={e=>{setKind(e.target.value);setLimit(ALERT_LIMIT);}}><option value="ALL">All alerts</option>{KIND_OPTIONS.map(k=><option key={k[0]} value={k[0]}>{k[1]}</option>)}</select><button onClick={onClear} disabled={!alerts.length}>Clear all</button></div>}</div>
-  <div className="tablewrap"><table className="alerttable stack"><thead><tr><th>When</th><th>Alert</th><th>Likely move</th><th>Expected window</th><th>What it means</th></tr></thead>
+  <div className="tablewrap"><table className="alerttable stack"><thead><tr><th>When</th><th>Alert</th><th>Indicative bias</th><th>Time window</th><th>What it means</th></tr></thead>
    <tbody>{rows.slice(0,limit).map(({a,i})=><tr key={a.id}>
     <td className="nowrap" data-label="When" title={fmt(a.at)}>{ago(a.at,now)}<small>{fmt(a.at)}</small></td>
     <td className="nowrap" data-label="Alert"><span className={'badge kind-'+i.kind}>{i.kindLabel}</span>{i.asset&&<span className="badge asset">{i.asset==='BTC'?'Bitcoin':i.asset==='GOLD'?'Gold':i.asset}</span>}</td>
-    <td className="nowrap" data-label="Likely move">{i.direction?<strong className={'move '+(i.direction==='UP'?'up':i.direction==='DOWN'?'down':'amber')}>{DIR_LABEL[i.direction]}</strong>:<span className="muted">—</span>}</td>
-    <td className="nowrap" data-label="Expected window">{i.window?<span className="badge tf">{i.window[0].toUpperCase()+i.window.slice(1)}</span>:<span className="muted">—</span>}</td>
+    <td className="nowrap" data-label="Indicative bias">{i.direction?<strong className={'move '+(i.direction==='UP'?'up':i.direction==='DOWN'?'down':'amber')}>{DIR_LABEL[i.direction]}</strong>:<span className="muted">—</span>}</td>
+    <td className="nowrap" data-label="Time window">{i.window?<span className="badge tf">{i.window[0].toUpperCase()+i.window.slice(1)}</span>:<span className="muted">—</span>}</td>
     <td className="headline" data-label="">{i.text}</td></tr>)}
-    {!rows.length&&<tr><td colSpan={5}>{alerts.length?'No alerts of this type.':'No alerts yet. When a chart or the news starts leaning one way, or a big event is close, it appears here with the likely move and the window.'}</td></tr>}</tbody></table></div>
+    {!rows.length&&<tr><td colSpan={5}>{alerts.length?'No alerts of this type.':'No alerts yet. Market changes and event reminders will appear here.'}</td></tr>}</tbody></table></div>
   {compact&&<div className="more"><button onClick={onMore}>View all alerts →</button></div>}
   {!compact&&rows.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+ALERT_LIMIT)}>Show {Math.min(ALERT_LIMIT,rows.length-limit)} more</button><small>Showing {limit} of {rows.length}</small></div>}
  </article>;
@@ -125,7 +126,7 @@ function ConfluenceBar({bull,bear,total}:{bull:number;bear:number;total:number})
 }
 function Glance({data,tech,now}:{data:Snapshot|null;tech:TechSnapshot|null;now:number}){
  const next=data?nextImportant(data.events,now):undefined;
- return <article className="glance"><div className="sectionhead"><h2>At a glance</h2><small>PLAIN-ENGLISH SUMMARY · NOT ADVICE</small></div>
+ return <article className="glance"><div className="sectionhead"><h2>Trend summary</h2><small>CURRENT CONTEXT</small></div>
   {(['BTC','GOLD'] as const).map(a=>{
    const techs=(tech?.items??[]).filter((i):i is TechSignal=>isOk(i)&&i.asset===a),g=glance(a,techs,data?.signals.find(x=>x.asset===a));
    return <div className="glancerow" key={a}><span className={'badge '+(a==='BTC'?'btc':'gold')}>{a==='BTC'?'Bitcoin':'Gold'}</span>
@@ -136,8 +137,8 @@ function Glance({data,tech,now}:{data:Snapshot|null;tech:TechSnapshot|null;now:n
 }
 function NotifPanel({sound,onSound,onTest,notif,onNotif}:{sound:boolean;onSound:()=>void;onTest:()=>void;notif:string;onNotif:()=>void}){
  return <article className="notifpanel"><h2>Notification settings</h2>
-  <div className="grid"><div><strong>Sound</strong><p>{sound?'On: you will hear a beep for each new alert.':'Off: turn it on to hear a beep for each new alert.'}</p><div className="rowbtns"><button onClick={onSound}>{sound?'Turn off':'Turn on'}</button><button onClick={onTest}>Test sound</button></div></div>
-   <div><strong>Desktop notifications</strong><p>{notif==='granted'?'On: pop-ups appear even when this tab is in the background.':notif==='denied'?'Blocked: allow notifications for this site in your browser settings, then reload.':notif==='unsupported'?'Not supported in this browser.':'Off: allow them to get pop-ups when this tab is in the background.'}</p>{notif==='default'&&<button onClick={onNotif}>Enable</button>}</div></div>
+  <div className="grid"><div><strong>Sound</strong><p>{sound?'On · New-alert sound.':'Off · Enable sound to hear alerts.'}</p><div className="rowbtns"><button onClick={onSound}>{sound?'Turn off':'Turn on'}</button><button onClick={onTest}>Test sound</button></div></div>
+   <div><strong>Desktop notifications</strong><p>{notif==='granted'?'Enabled · Browser notifications.':notif==='denied'?'Blocked · Change browser permissions.':notif==='unsupported'?'Not supported in this browser.':'Off · Enable browser notifications.'}</p>{notif==='default'&&<button onClick={onNotif}>Enable</button>}</div></div>
   <p className="muted">Alerts require an open page; background tabs may lag.</p></article>;
 }
 function Sparkline({values}:{values:number[]}){
@@ -276,26 +277,26 @@ export default function Dashboard(){
  const news=filtered.slice(0,limit);
  const techFor=(asset:Asset,t:Timeframe)=>tech?.items.find(i=>i.asset===asset&&i.tf===t);
 
-const topArticle=(n:number)=><article className="topcard"><div className="sectionhead"><h2>🔥 Top news</h2><small>RANKED BY RECENCY + MARKET IMPACT</small></div>
+const topArticle=(n:number)=><article className="topcard"><div className="sectionhead"><h2>Top stories</h2><small>RECENCY + IMPACT</small></div>
     <Headlines items={top.slice(0,n)} now={now} empty={data?'No standout headlines in the last 24h.':'Loading…'}/></article>;
  // "Latest" excludes whatever is already shown under "Top news", so no headline is listed twice.
  const topLatest=(n:number)=>{const shown=new Set(top.slice(0,n).map(x=>x.id)),fresh=(data?.news??[]).filter(x=>!shown.has(x.id)).slice(0,n);
   return <section className="two topnews" id="topnews">{topArticle(n)}
-   <article><div className="sectionhead"><h2>🕒 Latest news</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
+   <article><div className="sectionhead"><h2>Latest stories</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
  return <div className="shell"><SiteSidebar alertCount={alerts.length}/>
  <main id="overview">
-  <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Gold & Bitcoin</p></div>
+  <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>{{overview:'Prices, trends and the next market event.',markets:'Compare trend and momentum by timeframe.',news:'Headlines and their potential market impact.',calendar:'Release times, forecasts and actuals.',alerts:'Market changes and upcoming-event reminders.'}[tab]}</p></div>
    <div className="actions icon-toolbar" role="group" aria-label="Dashboard controls"><ThemeToggle/>
     <button type="button" className="icon-control" onClick={toggleSound} aria-pressed={sound} aria-label={sound?'Mute alert sounds':'Enable alert sounds'} title={sound?'Mute alert sounds':'Enable alert sounds'}><ToolbarIcon name={sound?'volume':'mute'}/></button>
     {notif!=='unsupported'&&<button type="button" className="icon-control" onClick={enableNotifications} disabled={notif==='denied'||notif==='granted'} aria-label={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} title={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} data-active={notif==='granted'}><ToolbarIcon name={notif==='granted'?'bell':'bell-off'}/></button>}
     <button type="button" className="icon-control" onClick={()=>{void refresh();void refreshTech();}} disabled={busy} aria-busy={busy} aria-label={busy?'Refreshing data':'Refresh data'} title={busy?'Refreshing data':'Refresh data'}><ToolbarIcon name="refresh"/></button></div></header>
   <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
-  {error&&<p className="warning">Could not reach the server ({error}). Showing the last saved data.</p>}
+  {error&&<p className="warning">Connection failed · Cached data only.</p>}
 
 
   {tab==='overview'&&<>
-   <Glance data={data} tech={tech} now={now}/>
+   <div className="start-grid" aria-label="Explore market intelligence"><Link className="start-tile" href="/gold-outlook"><strong>Gold outlook <span aria-hidden>↗</span></strong><small>Direction · Confirmation · Accuracy</small></Link><Link className="start-tile" href="/calendar"><strong>Next economic news <span aria-hidden>↗</span></strong><small>Countdown · Release values</small></Link><Link className="start-tile" href="/sessions/asian"><strong>Asian session <span aria-hidden>↗</span></strong><small>Opening range · Key levels</small></Link><Link className="start-tile" href="/sessions/new-york"><strong>New York session <span aria-hidden>↗</span></strong><small>US news · Session levels</small></Link></div>
    <section className="two">{(['BTC','GOLD'] as const).map(asset=>{
     const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset);
     return <article key={asset} className="mini">
@@ -304,10 +305,10 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
      <div className="matrix" aria-label="Technical signal by timeframe (click for details)" title="Click a timeframe for full analysis">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')} onClick={()=>{setTf(t);setTab('markets');}}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
      <p className={cls(s?.direction)}>Headline signal: {s?.direction??'WAITING'} · {s?.strength??0}/100 <span className="muted">({s?.itemsUsed??0} stories)</span></p>
     </article>;})}</section>
-   <ReleaseMonitor tech={tech}/>
-   {topLatest(3)}
+   <Glance data={data} tech={tech} now={now}/>
    <CalendarTable compact events={data?.events??[]} onMore={()=>setTab('calendar')}/>
-   <AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/>
+   {topLatest(3)}
+   <details className="fold-card"><summary>Recent alerts ({alerts.length})</summary><AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/></details>
   </>}
 
   {tab==='markets'&&<>
@@ -320,7 +321,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    return <article key={asset}>
     <small>{asset==='BTC'?'₿ BITCOIN / USD':'◆ GOLD / USD'}</small>
     <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
-    <p>{asset==='BTC'?'BTC/USD':'XAU/USD'} reference price. Exness quotes can differ slightly (spread and feed).</p>
+    <small>Reference price · Not broker quotes</small>
 
     <div className="techhead"><strong>Technical · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
@@ -334,7 +335,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <meter min="0" max="100" value={s?.strength??0}/>
     <details><summary>News reasoning</summary>{s?.reasons.length?s.reasons.map((r,i)=><p key={i+r}>{r}</p>):<p>No qualifying headline evidence.</p>}</details>
    </article>;})}</section>
-  <details className="help"><summary>New to this? How to read the signals</summary>
+  <details className="help"><summary>How to read the indicators</summary>
    <dl><dt>Timeframe (5m … 1D)</dt><dd>The length of each chart candle. Short ones (5m–30m) show quick moves; longer ones (1H–1D) show the bigger trend. When they disagree, the picture is mixed.</dd>
     <dt>Bullish / Bearish / Neutral</dt><dd>Which way the rules lean: up, down, or no clear direction. It describes recent movement. It does not predict what happens next.</dd>
     <dt>EMA (moving average)</dt><dd>The average price over recent candles. A short average above a longer one is an uptrend; below is a downtrend.</dd>
@@ -349,7 +350,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   {tab==='news'&&<>
    {topArticle(5)}
   <article id="news">
-   <div className="sectionhead"><div><h2>News intelligence <small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></h2><p>{data?`${filtered.length} headline${filtered.length===1?'':'s'}`:'Loading…'}{filtered.length!==(data?.news.length??0)?` of ${data?.news.length}`:''} · tags are rule-based per-asset reactions, not predictions</p></div>
+   <div className="sectionhead"><div><h2>All headlines <small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></h2><p>{data?`${filtered.length} headline${filtered.length===1?'':'s'}`:'Loading…'}{filtered.length!==(data?.news.length??0)?` of ${data?.news.length}`:''} · Impact tags are estimates</p></div>
     <div className="filters">
      <input type="search" placeholder="Search headlines…" aria-label="Search headlines" value={query} onChange={e=>{setQuery(e.target.value);setLimit(PAGE);}}/>
      <select aria-label="Asset" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(PAGE);}}><option value="ALL">All assets</option><option value="BTC">BTC</option><option value="GOLD">Gold</option></select>
@@ -369,8 +370,8 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </article>
   </>}
 
-  {tab==='calendar'&&<><ReleaseMonitor tech={tech}/><CalendarTable events={data?.events??[]}/></>}
-  {tab==='alerts'&&<><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/><AlertsTable alerts={alerts} onClear={()=>setAlerts([])} now={now}/></>}
+  {tab==='calendar'&&<><CalendarTable events={data?.events??[]}/><ReleaseMonitor tech={tech}/></>}
+  {tab==='alerts'&&<><AlertsTable alerts={alerts} onClear={()=>{if(window.confirm('Clear alert history on this device?'))setAlerts([]);}} now={now}/><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/></>}
 
   <footer>Research only · BTC/USDT and PAXG proxy candles · Not broker quotes · Unvalidated signals.</footer>
  </main></div>;

@@ -22,12 +22,12 @@ export function AdminShell({title,sub,active,children}:{title:string;sub:string;
   return j;
  },[token]);
  return <main className="admin">
-  <a href="/">← Market dashboard</a>
-  <header><div><small>PRIVATE / SERVICE OPERATIONS</small><h1>{title}</h1><p>{sub}</p></div><ThemeToggle/></header>
-  <nav className="adminnav">{LINKS.map(([h,t])=><a key={h} href={h} className={active===h?'active':''}>{t}</a>)}</nav>
+  <a href="/">← Dashboard</a>
+  <header><div><small>ADMIN · PRIVATE</small><h1>{title}</h1><p>{sub}</p></div><ThemeToggle/></header>
+  <nav className="adminnav" aria-label="Administration">{LINKS.map(([h,t])=><a key={h} href={h} className={active===h?'active':''} aria-current={active===h?'page':undefined}>{t}</a>)}</nav>
   {!ready?<article><form onSubmit={e=>{e.preventDefault();if(draft.length<20){setError('Token must be at least 20 characters');return;}sessionStorage.setItem('mp-admin',draft);setToken(draft);setReady(true);setError('');}}>
-    <input type="password" autoComplete="off" placeholder="Admin token" value={draft} onChange={e=>setDraft(e.target.value)}/><button>Unlock</button></form>{error&&<p className="warning">{error}</p>}
-    <p>The token is held in this tab only (sessionStorage) and sent as an Authorization header to this site's admin API.</p></article>
+    <input type="password" aria-label="Admin token" autoComplete="off" placeholder="Admin token" value={draft} onChange={e=>setDraft(e.target.value)}/><button>Unlock</button></form>{error&&<p className="warning">{error}</p>}
+    <p>Access token is stored in this tab only.</p></article>
    :<>{children({call,ready})}<p><button onClick={()=>{sessionStorage.removeItem('mp-admin');setReady(false);setToken('');}}>Lock</button></p></>}
  </main>;
 }

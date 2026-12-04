@@ -82,7 +82,7 @@ const dcls=(x:string)=>x==='BULLISH'||x==='Bullish'?'up':x==='BEARISH'||x==='Bea
 /** Separate bias scores for scalping / intraday / swing / strategic. They are deliberately NOT averaged into one number. */
 function Layers({d}:{d:Payload}){
  const L=d.layers,n=d.layerNote;
- return <article><div className="sectionhead"><div><h2>Timeframe layers</h2><p>Each layer has its own bias, so a short-term move never silently overrides the major trend (and vice versa).</p></div><small>NOT AVERAGED</small></div>
+ return <article><div className="sectionhead"><div><h2>Timeframe layers</h2><p>Separate short- and long-term context.</p></div><small>NOT AVERAGED</small></div>
   <p className={'layernote '+n.status}>{n.text}</p>
   <div className="tablewrap"><table className="heat stack"><thead><tr><th>Layer</th><th>Role</th><th>Timeframes</th><th>Bias</th><th>Score</th><th>Strategy families</th></tr></thead>
    <tbody>{L.map(l=><tr key={l.name}><td data-label="Layer"><strong>{l.name}</strong></td><td data-label="Role" className="muted">{l.role}</td>
@@ -119,7 +119,7 @@ function WeeklyOverview(){
      {o.upcomingEvents.length?<ul className="list">{o.upcomingEvents.map((e:any,i:number)=><li key={i}>{e.title} · {dayPkt(e.time)}{e.precision==='date'?' (time unknown)':''}</li>)}</ul>:<p className="muted">None listed in the calendar.</p>}
     </>}
     <p className="muted">{x.note}</p></div>;})}</div>
-  <p className="muted">Experimental context, not investment advice. Contextual news does not automatically invalidate a weekly trend.</p></article>;
+  <p className="muted">Weekly trend · Research only.</p></article>;
 }
 
 type BtStat={signals:number;closed:number;wins:number;losses:number;open:number;winRate:number|null;avgR:number|null;expectancy:number|null;netExpectancy:number|null;profitFactor:number|null;maxDrawdownR:number|null;avgHoldBars:number|null;sufficient:boolean};
@@ -175,7 +175,7 @@ function Card({c,d,i,open,onToggle,toggles,setToggles,onMute,isMuted}:{c:Strateg
      {c.recentPaper.length>0&&<div className="tablewrap"><table className="compact"><thead><tr><th>Signal (PKT)</th><th>Dir</th><th>Entry</th><th>Outcome</th></tr></thead><tbody>{c.recentPaper.map(p=><tr key={p.key}><td>{pkt(p.signalTime)}</td><td className={cls(p.direction)}>{p.direction==='BULLISH'?'Buy':'Sell'}</td><td className="num">{money(p.entry)}</td><td>{p.outcome==='open'?'open':p.outcome==='tp'?`TP (+${p.r}R)`:p.outcome==='sl'?'SL (−1R)':'expired'}{p.observedLate&&<small> · recorded late</small>}</td></tr>)}</tbody></table></div>}
      {r.history.length>0&&<><h4>Historical signals (latest {Math.min(8,r.history.length)}, from the loaded candles)</h4><div className="tablewrap"><table className="compact"><thead><tr><th>Candle (PKT)</th><th>Dir</th><th>Entry</th><th>Stop</th><th>TP1</th></tr></thead><tbody>{r.history.slice(-8).reverse().map(h=><tr key={h.time}><td>{pkt(h.time)}</td><td className={cls(h.direction)}>{h.direction==='BULLISH'?'Buy':'Sell'}</td><td className="num">{money(h.entry)}</td><td className="num">{money(h.stopLoss)}</td><td className="num">{money(h.takeProfit1)}</td></tr>)}</tbody></table></div></>}
      {c.platform==='MarketPulse'&&<Backtest asset={d.asset} tf={d.tf} id={c.id}/>}
-     {c.sources.length>0&&<><h4>Methodology references</h4><ul className="list">{c.sources.map(x=><li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener">{x.label}</a></li>)}</ul><p className="muted">References explain the general method. MarketPulse does not copy their code, and their win-rate claims are not evidence for these parameters.</p></>}
+     {c.sources.length>0&&<><h4>Methodology references</h4><ul className="list">{c.sources.map(x=><li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener">{x.label}</a></li>)}</ul><p className="muted">Method references · Not performance evidence.</p></>}
      {c.sourceNote&&<p className="muted"><b>Source / verification:</b> {c.sourceNote}</p>}
     </div>}
    </>}
@@ -221,7 +221,7 @@ export default function Strategies(){
  return <div className="shell"><SiteSidebar/>
  <main>
   {busy&&<div className="scanbar" aria-hidden/>}
-  <header><div><small>MULTI-STRATEGY MARKET SCANNER</small><h1>Strategies</h1><p>Technical setups from completed candles · Pakistan time (PKT)</p></div>
+  <header><div><small>MULTI-STRATEGY MARKET SCANNER</small><h1>Strategies</h1><p>Compare technical setups on completed candles.</p></div>
    <div className="actions icon-toolbar" role="group" aria-label="Strategy controls"><ThemeToggle/>
     <button type="button" className="icon-control" onClick={()=>{setAlertsEnabled(!alertsOn);setAlertsOn(!alertsOn);}} aria-pressed={alertsOn} aria-label={alertsOn?'Disable strategy alerts':'Enable strategy alerts'} title={alertsOn?'Disable strategy alerts':'Enable strategy alerts'}><ToolbarIcon name="radar"/></button>
     <button type="button" className="icon-control" onClick={()=>setSoundEnabled(!sound)} aria-pressed={sound} aria-label={sound?'Mute alert sounds':'Enable alert sounds'} title={sound?'Mute alert sounds':'Enable alert sounds'}><ToolbarIcon name={sound?'volume':'mute'}/></button>
@@ -241,14 +241,13 @@ export default function Strategies(){
     <div><small>PRICE</small><strong><Flash value={livePrice}>{money(livePrice)}</Flash></strong><span className="muted">{live?.prices[asset]?'live':'last candle close'}</span></div>
     <div><small>MARKET BIAS</small><strong className={cls(d.consensus.label)}>{word(d.consensus.label)}</strong></div>
     <div><small>REGIME ({d.tf})</small><strong>{d.regime?.regime??'—'}</strong></div>
-    <div><small>SIGNAL STRENGTH</small><strong>{d.consensus.score===null?'—':<CountUp value={Math.abs(d.consensus.score)}/>}<span className="muted">/100</span></strong><span className="muted">evidence, not probability</span></div>
+    <div><small>AGREEMENT SCORE</small><strong>{d.consensus.score===null?'—':<CountUp value={Math.abs(d.consensus.score)}/>}<span className="muted">/100</span></strong><span className="muted">evidence, not probability</span></div>
     <div><small>NEWS RISK</small><strong className={d.newsRisk==='HIGH'?'down':d.newsRisk==='MEDIUM'?'warn':''}>{d.newsRisk}</strong></div>
     <div><small>ACTIVE STRATEGIES</small><strong><CountUp value={d.counts.active}/></strong></div>
     <div><small>VALID SETUPS</small><strong><CountUp value={d.counts.validSetups}/></strong></div>
     <div><small>LAST SYNC</small><strong>{AGE(Date.now()-Date.parse(d.at))}</strong><span className={d.freshness?.stale?'down':'muted'}>{d.freshness?.label??'no data'}</span></div></div>
-    <p className="muted"><b>Data:</b> {d.instrument.label}. {d.instrument.note}{d.storage.mode==='memory'&&' Paper-trading history is kept in server memory only on this deployment (lost on restart).'}</p></article>
-   <section className="two stretch"><Heatmap d={d} onPick={t=>{setTf(t);setOpen(null);}}/><Consensus d={d}/></section>
-   <Layers d={d}/>
+    <p className="muted">{d.instrument.label} · {d.storage.mode==='memory'?'Temporary paper history':'Local paper history'}</p><details className="brief-details"><summary>Data source details</summary><p>{d.instrument.note}</p></details></article>
+   <details className="fold-card"><summary>Trend breakdown &amp; agreement</summary><section className="two stretch"><Heatmap d={d} onPick={t=>{setTf(t);setOpen(null);}}/><Consensus d={d}/></section><Layers d={d}/></details>
    {d.tf==='W1'&&<WeeklyOverview/>}
 
    <article><div className="sectionhead"><div><h2>Strategies on {d.tf} ({shown.length})</h2><p>Completed candles · Paper trades only.</p></div></div>
@@ -256,10 +255,10 @@ export default function Strategies(){
      <select aria-label="Category" value={fCat} onChange={e=>setFCat(e.target.value)}><option value="ALL">All categories</option>{cats.map(c=><option key={c}>{c}</option>)}</select>
      <select aria-label="Direction" value={fDir} onChange={e=>setFDir(e.target.value)}><option value="ALL">Any direction</option><option value="BULLISH">Bullish</option><option value="BEARISH">Bearish</option></select>
      <select aria-label="Status" value={fStatus} onChange={e=>setFStatus(e.target.value)}><option value="ALL">Any status</option><option value="setups">Setups &amp; signals</option><option value="confirmed">Confirmed / active only</option></select>
-     <select aria-label="Verification" value={fVer} onChange={e=>setFVer(e.target.value)}><option value="ALL">Any validation</option><option value="verified-port">Verified port</option></select>
+     </div><details className="brief-details advanced-filters"><summary>More filters</summary><div className="filters wide"><select aria-label="Verification" value={fVer} onChange={e=>setFVer(e.target.value)}><option value="ALL">Any validation</option><option value="verified-port">Verified port</option></select>
      <select aria-label="Origin" value={fPlat} onChange={e=>setFPlat(e.target.value)}><option value="ALL">Custom + research</option><option value="custom">Custom (Exness / TradingView)</option><option value="research">Research-based</option></select>
-     <label className="check"><input type="checkbox" checked={showOff} onChange={e=>setShowOff(e.target.checked)}/> Show {hidden} unavailable</label><label className="check"><input type="checkbox" checked={showOther} onChange={e=>setShowOther(e.target.checked)}/> Also show {otherTf} that run on other timeframes</label></div>
-    {d.newsWindowRules[d.tf]&&<p className="muted"><b>News window on {d.tf}:</b> MarketPulse strategies keep monitoring but are blocked {d.newsWindowRules[d.tf]!.before} min before and {d.newsWindowRules[d.tf]!.after} min after a high-impact release, until fresh candles close. {d.newsWindows[d.tf]?.blocked?<b className="down">Active now: {d.newsWindows[d.tf].info}.</b>:null}</p>}
+     <label className="check"><input type="checkbox" checked={showOff} onChange={e=>setShowOff(e.target.checked)}/> Show {hidden} unavailable</label><label className="check"><input type="checkbox" checked={showOther} onChange={e=>setShowOther(e.target.checked)}/> Include {otherTf} other-timeframe setups</label></div></details>
+    {d.newsWindowRules[d.tf]&&<p className="muted"><b>News window on {d.tf}:</b> Setups blocked {d.newsWindowRules[d.tf]!.before} min before and {d.newsWindowRules[d.tf]!.after} min after major news, pending fresh candles. {d.newsWindows[d.tf]?.blocked?<b className="down">Active now: {d.newsWindows[d.tf].info}.</b>:null}</p>}
     <div className="stratgrid">{shown.map((c,ci)=><Card key={c.id} i={ci} c={c} d={d} open={open===c.id} onToggle={()=>setOpen(open===c.id?null:c.id)} toggles={toggles} setToggles={setToggles} isMuted={!!mute[c.id]} onMute={()=>{setMuted(c.id,!mute[c.id]);setMute(muted());}}/>)}
      {!shown.length&&<p>No strategies match these filters on {d.tf}.</p>}</div></article>
   </div>}

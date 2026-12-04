@@ -75,3 +75,29 @@ button.icon-control[data-active=true]:disabled{opacity:1;cursor:default}
 button.icon-control svg{flex:none;display:block}
 @media(prefers-reduced-motion:no-preference){button.icon-control[aria-busy=true] svg{animation:toolbar-spin .9s linear infinite}@keyframes toolbar-spin{to{transform:rotate(360deg)}}}
 @media(max-width:480px){.actions.icon-toolbar{gap:6px;justify-content:flex-start}.actions.icon-toolbar>*{flex:0 0 44px}}
+
+/* Purpose-led navigation and progressive disclosure */
+.start-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-bottom:16px}
+.start-tile{display:grid;gap:5px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.start-tile strong{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.start-tile strong span,.text-link{color:var(--accent)}
+.start-tile small{letter-spacing:0;line-height:1.4;font-size:12px}
+.start-tile:hover{border-color:var(--accent);background:var(--hover)}
+.text-link{font-size:13px;font-weight:600;display:inline-block;padding:6px 0}
+.fold-card{margin:0 0 16px;border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:12px 16px}
+.fold-card>summary,.fold-inner>summary{font-size:15px;font-weight:650;color:var(--text);padding:4px 0}
+.fold-card[open]>summary,.fold-inner[open]>summary{margin-bottom:12px}
+.fold-card article:last-child{margin-bottom:0}
+.fold-inner{margin:0}.inline-details{margin:4px 0}.inline-details summary{font-size:12px;color:var(--accent)}
+.inline-details p{font-size:12px;line-height:1.4}
+.step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.step-grid>div{min-width:0;padding:10px;border:1px solid var(--border);border-radius:8px}
+.step-grid small{display:block;letter-spacing:0;line-height:1.5;margin-top:5px}
+.advanced-filters .filters{margin-top:8px}
+.site-sidebar .site-nav{gap:10px}
+.site-sidebar .site-nav-group>small{padding:2px 10px}
+.adminnav{display:flex;flex-wrap:wrap;overflow:visible;margin:12px 0 18px}
+.adminnav a{white-space:normal}
+@media(max-width:850px){.site-sidebar .site-nav.is-open{gap:10px}.adminnav a{flex:1 1 130px;text-align:center}}
+@media(max-width:480px){.start-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.start-tile{padding:11px}.start-tile small{font-size:11px}.start-tile strong{font-size:13px}.step-grid{grid-template-columns:minmax(0,1fr);gap:6px}.fold-card{padding:10px 12px}.adminnav a{flex:1 1 100px}}
+@media(max-width:350px){.start-grid{grid-template-columns:minmax(0,1fr)}}
