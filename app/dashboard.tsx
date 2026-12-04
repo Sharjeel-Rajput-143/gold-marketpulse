@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from './loading-skeleton';
 import SiteSidebar from './site-sidebar';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
@@ -111,7 +112,7 @@ function PriceTag({live,fallback,failed}:{live?:LivePrice;fallback?:Quote;failed
   <small className={live?'live':''} title={live?.note}>{live?<><span className="livedot"/>LIVE · {live.source} · updated <LiveAge at={live.providerAt??live.at}/></>:failed?'Live price temporarily unavailable':'Waiting for live price…'}</small>
  </>;
 }
-function Skeleton({lines=3}:{lines?:number}){return <div className="skel-wrap" aria-busy="true" aria-label="Loading">{Array.from({length:lines},(_,i)=><div key={i} className="skeleton" style={{width:`${92-i*14}%`}}/>)}</div>;}
+function Skeleton({lines=3}:{lines?:number}){return <LoadingSkeleton count={lines}/>;}
 const pktDay=(ms:number)=>new Date(ms).toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
 const dayBadge=(e:Event,t:number)=>{if(e.timePrecision!=='datetime'||e.status!=='upcoming')return null;const d=pktDay(Date.parse(e.time));return d===pktDay(t)?<span className="badge day">TODAY</span>:d===pktDay(t+86400000)?<span className="badge day">TOMORROW</span>:null;};
 
@@ -160,6 +161,7 @@ function NotifPanel({sound,onSound,onTest,notif,onNotif}:{sound:boolean;onSound:
 export default function Dashboard(){
  const [data,setData]=useState<Snapshot|null>(null);
  const [tech,setTech]=useState<TechSnapshot|null>(null);
+ const [techError,setTechError]=useState(false),[priceError,setPriceError]=useState(false);
  const [live,setLive]=useState<LivePrices|null>(null);
  const [notif,setNotif]=useState<string>('default');
  useEffect(()=>{setNotif('Notification' in window?Notification.permission:'unsupported');},[]);
@@ -235,8 +237,8 @@ export default function Dashboard(){
      if(before&&before!==i.direction&&i.direction!=='NEUTRAL')notify(`tech:${i.asset}:${i.tf}:${i.direction}:${i.at.slice(0,13)}`,outlookTitle(i.asset,i.direction==='BULLISH'?'UP':'DOWN',i.tf),{asset:i.asset,dir:i.direction==='BULLISH'?'UP':'DOWN'});
     }
    }
-   techDirs.current=dirs;setTech(t);
-  }catch{}
+   techDirs.current=dirs;setTech(t);setTechError(false);
+  }catch{setTechError(true);}
   finally{techRunning.current=false;}
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
@@ -244,7 +246,7 @@ export default function Dashboard(){
  // Live prices: cheap, cached server-side (3–10 s), polled every 5 s while the tab is visible.
  const refreshLive=useCallback(async()=>{
   if(document.hidden)return;
-  try{const r=await fetch('/api/prices');if(r.ok)setLive(await r.json());}catch{/* keep the last price */}
+  try{const r=await fetch('/api/prices');if(!r.ok)throw Error('Price unavailable');setLive(await r.json());setPriceError(false);}catch{setPriceError(true);}
  },[]);
 
  useEffect(()=>{
@@ -304,13 +306,13 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset),chart=techFor(asset,'15m');
     return <article key={asset} className="mini terminal-market">
      <small>{asset==='BTC'?'₿ BITCOIN / USD':'◆ GOLD / USD'}</small>
-     <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
-     {chart&&isOk(chart)?<PriceChart values={chart.closes} label={'15m closes · '+(asset==='GOLD'?'Gold proxy':'BTC reference')+(chart.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>:<div className="terminal-chart-empty">Chart unavailable</div>}
+     <PriceTag live={live?.prices[asset]} fallback={q} failed={priceError||!!live?.errors[asset]}/>
+     {chart&&isOk(chart)?<PriceChart values={chart.closes} label={'15m closes · '+(asset==='GOLD'?'Gold proxy':'BTC reference')+(chart.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>:<>{!tech&&!techError?<LoadingSkeleton kind="chart" label="Loading price history"/>:<div className="terminal-chart-empty">Chart unavailable</div>}</>}
      <div className="matrix" aria-label="Technical signal by timeframe (click for details)" title="Click a timeframe for full analysis">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')} onClick={()=>{setTf(t);setTab('markets');}}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
      <p className={cls(s?.direction)}>Headline signal: {s?.direction??'WAITING'} · {s?.strength??0}/100 <span className="muted">({s?.itemsUsed??0} stories)</span></p>
     </article>;})}</section>
-   <Glance data={data} tech={tech} now={now}/>
-   <CalendarTable compact events={data?.events??[]} onMore={()=>setTab('calendar')}/>
+   {!data&&!tech&&!error&&!techError?<article><h2>Trend summary</h2><LoadingSkeleton kind="lines"/></article>:<Glance data={data} tech={tech} now={now}/>}
+   {!data?<article><h2>Next events</h2>{error?<p>Calendar unavailable</p>:<LoadingSkeleton kind="table" count={3} label="Loading upcoming events"/>}</article>:<CalendarTable compact events={data.events} onMore={()=>setTab('calendar')}/>}
    {topLatest(3)}
    <details className="fold-card"><summary>Recent alerts ({alerts.length})</summary><AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/></details>
   </>}
@@ -324,11 +326,11 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    const bull=all.filter(i=>i.direction==='BULLISH').length,bear=all.filter(i=>i.direction==='BEARISH').length;
    return <article key={asset}>
     <small>{asset==='BTC'?'₿ BITCOIN / USD':'◆ GOLD / USD'}</small>
-    <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
+    <PriceTag live={live?.prices[asset]} fallback={q} failed={priceError||!!live?.errors[asset]}/>
     <small>Reference price · Not broker quotes</small>
 
     <div className="techhead"><strong>Technical · {TF_LABEL[tf]}</strong>
-     {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
+     {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:cur||techError?<div className="signal">Unavailable</div>:<LoadingSkeleton label="Loading technical indicators" count={1}/>}
     </div>
     <LiveMarketChart key={asset+tf} asset={asset} tf={tf}/>
     {cur&&isOk(cur)&&<><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
@@ -354,7 +356,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
 
   {tab==='news'&&<NewsFeed data={data} now={now} lastRefresh={lastRefresh} error={error}/>}
 
-  {tab==='calendar'&&<><CalendarTable events={data?.events??[]}/><ReleaseMonitor tech={tech}/></>}
+  {tab==='calendar'&&<>{!data?<article><h2>Economic calendar</h2>{error?<p>Calendar unavailable</p>:<LoadingSkeleton kind="table" count={6} label="Loading economic calendar"/>}</article>:<CalendarTable events={data.events}/>}<ReleaseMonitor tech={tech}/></>}
   {tab==='alerts'&&<><AlertsTable alerts={alerts} onClear={()=>{if(window.confirm('Clear alert history on this device?'))setAlerts([]);}} now={now}/><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/></>}
 
   {tab!=='news'&&<footer>Research only · BTC/USDT and PAXG proxy candles · Not broker quotes · Unvalidated signals.</footer>}

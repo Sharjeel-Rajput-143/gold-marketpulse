@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from './loading-skeleton';
 import {useEffect,useState} from 'react';
 import type {ReleaseSnapshot} from '../lib/release-feed';
 import type {TechSnapshot,TechSignal} from '../lib/types';
@@ -26,6 +27,7 @@ export default function ReleaseMonitor({tech}:{tech:TechSnapshot|null}){
   {error&&<p className="warning">Release feed offline · Cached data.</p>}
   {snapshot?.feed==='needs-key'&&<p className="muted">Free official calendar · Forecasts may be unavailable.</p>}
   {(snapshot?.feed==='stale'||snapshot?.feed==='unavailable')&&<p className="warning">Feed unavailable · Bias withheld.</p>}
+  {!snapshot?error?<p>Release data unavailable.</p>:<LoadingSkeleton kind="outlook" label="Loading release reactions"/>:<>
   <div className="release-next"><div><small>NEXT EVENT</small><strong>{next?.title??'No upcoming event available'}</strong>{next&&<small>{next.exact?fmt(next.time):'Estimated time — countdown unavailable'}</small>}</div>{next?.exact&&<b className="countdown">{Math.max(0,Math.ceil((Date.parse(next.time)-now)/60000))} min</b>}</div>
   {event?<>
    <div className="sectionhead"><div><small>{event.actual!==null?'REPORTED RELEASE':'AWAITING ACTUAL'} · {event.impact} IMPACT</small><h2>{event.title}</h2><small>{event.exact?fmt(event.time):'Estimated date/time'} · {event.source}{event.stale?' · STALE':''}</small></div><select aria-label="Select recent economic event" value={event.id} onChange={e=>setSelected(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.title} · {fmt(r.time)}</option>)}</select></div>
@@ -37,5 +39,6 @@ export default function ReleaseMonitor({tech}:{tech:TechSnapshot|null}){
   </>:<p className="muted">No recent release.</p>}
   <h3>Gold trends · PAXG proxy</h3><div className="matrix">{trends.length?trends.map(t=><span className={'chip '+direction(t.direction)} key={t.tf} title={t.provider}><small>{t.tf}</small>{t.direction}</span>):<small>No fresh technical signals.</small>}</div>
   <small className="muted">{snapshot?.spot?`Spot sample: ${snapshot.spot.price.toFixed(2)} USD · ${fmt(snapshot.spot.at)} · `:'No fresh timestamped spot sample · '}{snapshot?.storage==='memory'?'History is volatile in this deployment.':'Local JSON history.'} Sampling runs while this panel is requested; no background monitoring or historical backfill.</small>
+ </>}
  </article>;
 }

@@ -1,10 +1,11 @@
 'use client';
+import LoadingSkeleton from '../loading-skeleton';
 import {AdminShell,ago,until,useLoad,type Call} from './shell';
 
 const cls=(s:string)=>s==='healthy'?'up':['offline','blocked','degraded'].includes(s)?'down':'';
 function Overview({call}:{call:Call}){
  const {data:d,error,busy,load}=useLoad<any>(call,'/api/admin');
- if(!d)return <article>{error?<p className="warning">{error}</p>:<p>Loading…</p>}</article>;
+ if(!d)return <article>{error?<p className="warning">{error}</p>:<LoadingSkeleton kind="outlook" label="Loading operations data"/>}</article>;
  const t=d.totals;
  return <>
   <article className={d.storage.mode==='memory'?'notice':''}><small>STORAGE</small><h2>{d.storage.mode==='local-json'?'Local JSON (persistent)':'In-memory (not persistent)'}</h2><p>{d.storage.note}</p>

@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from '../loading-skeleton';
 import SiteSidebar from '../site-sidebar';
 import {LiveGoldChart} from '../live-market-chart';
 import {HealthRing,OutcomeBar} from '../terminal-charts';
@@ -31,7 +32,7 @@ export default function GoldOutlookPage(){
  const countdown=(time:string)=>{const s=Math.max(0,Math.floor((Date.parse(time)-now)/1000));return s===0?'Due / check release':Math.floor(s/3600)+'h '+String(Math.floor(s%3600/60)).padStart(2,'0')+'m '+String(s%60).padStart(2,'0')+'s';};
  return <div className="shell"><SiteSidebar/><main className="go-page">
  <header><div><small>GOLD · PKT</small><h1>Gold outlook</h1><p>30-minute direction, confirmation and upcoming risks.</p></div><ThemeToggle/></header>
- {error&&<p role="alert">{error}</p>}{!data&&<p>{error?'Data unavailable; retrying automatically.':'Loading market data…'}</p>}
+ {error&&<p role="alert">{error}</p>}{!data&&!error&&<LoadingSkeleton kind="outlook" label="Loading gold outlook"/>}
  {data&&<>
  <section className="go-card go-hero"><small>30-MIN DIRECTION · EXPERIMENTAL</small><h2 className={expired?'':cls(data.decision.direction)}>{expired?'STALE SNAPSHOT':data.decision.direction??'WAIT'}</h2><p>{expired?'Wait for a fresh snapshot.':data.decision.reason}</p><div className="go-grid"><div><small>XAU/USD spot</small><h3>{data.spotFresh&&!expired&&data.spot?money(data.spot.price):'Unavailable / stale'}</h3><small>{data.spot?.providerAt?fmt(data.spot.providerAt):'Time unknown'}</small></div><div><small>News risk</small><h3>{expired?'UNKNOWN':data.news.risk}</h3><small>{data.news.near?.title??'See upcoming events'}</small></div><div><small>News bias</small><h3 className={expired?'':cls(data.outlook.headline)}>{expired?'UNKNOWN':data.outlook.headline??'Unknown'}</h3></div></div>{data.outlook.reasons.length>0&&<details className="brief-details"><summary>Why this outlook?</summary>{data.outlook.reasons.map(r=><p key={r}>{r}</p>)}</details>}<small>Snapshot: {fmt(data.at)} · heuristic, not a calibrated probability</small></section>
  <LiveGoldChart/>

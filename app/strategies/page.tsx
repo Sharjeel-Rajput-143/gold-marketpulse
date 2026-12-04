@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from '../loading-skeleton';
 import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import ThemeToggle from '../theme-toggle';
@@ -99,7 +100,7 @@ type Weekly={at:string;assets:Record<'BTC'|'GOLD',{symbol:string;source:string;n
 function WeeklyOverview(){
  const [w,setW]=useState<Weekly|null>(null),[err,setErr]=useState('');
  useEffect(()=>{let live=true;const f=async()=>{try{const r=await fetch('/api/strategies/weekly');if(!r.ok)throw Error(`HTTP ${r.status}`);const j=await r.json();if(live){setW(j);setErr('');}}catch(e){if(live)setErr(String((e as Error).message));}};void f();const i=setInterval(()=>{if(!document.hidden)void f();},120000);return()=>{live=false;clearInterval(i);};},[]);
- if(!w)return <article><div className="sectionhead"><h2>Weekly market outlook</h2></div>{err?<p className="warning">Weekly outlook unavailable ({err}).</p>:<div className="skel-wrap"><div className="skeleton" style={{width:'70%'}}/><div className="skeleton" style={{width:'50%'}}/></div>}</article>;
+ if(!w)return <article><div className="sectionhead"><h2>Weekly market outlook</h2></div>{err?<p className="warning">Weekly outlook unavailable ({err}).</p>:<LoadingSkeleton kind="metrics" count={3} label="Loading weekly outlook"/>}</article>;
  return <article><div className="sectionhead"><div><h2>Weekly market outlook</h2><p>Completed weekly candles · Separate from scalping.</p></div></div>
   <div className="weekgrid">{(['GOLD','BTC'] as const).map(a=>{const x=w.assets[a],o=x.outlook;
    return <div key={a} className="weekcol"><h3>{a==='BTC'?'Bitcoin · BTC/USD':'Gold · XAU/USD'}</h3><small className="muted">{x.source} · {x.candles} weekly candles · {x.freshness}</small>
@@ -140,7 +141,7 @@ function Backtest({asset,tf,id}:{asset:string;tf:TF;id:string}){
     <BtRow label="All" s={r.overall}/><BtRow label="Earlier 70% (in-sample)" s={r.inSample}/><BtRow label="Latest 30% (out-of-sample)" s={r.outOfSample}/>
     {Object.entries(r.byDirection).map(([k,v])=><BtRow key={k} label={k} s={v}/>)}{Object.entries(r.bySession).map(([k,v])=><BtRow key={k} label={k} s={v}/>)}{Object.entries(r.byRegime).map(([k,v])=><BtRow key={k} label={`Regime: ${k}`} s={v}/>)}</tbody></table></div>
    <ul className="list">{r.notes.map((n,i)=><li key={i+n}>{n}</li>)}</ul></div>)}
-  {!d&&<p className="muted">Sample backtest · Win rate hidden below 30 trades.</p>}</div>;
+  {!d&&busy?<LoadingSkeleton kind="metrics" count={3} label="Running backtest"/>:!d&&<p className="muted">Sample backtest · Win rate hidden below 30 trades.</p>}</div>;
 }
 
 function Card({c,d,i,open,onToggle,toggles,setToggles,onMute,isMuted}:{c:StrategyCard;i:number;d:Payload;open:boolean;onToggle:()=>void;toggles:Toggles;setToggles:(t:Toggles)=>void;onMute:()=>void;isMuted:boolean}){
@@ -238,7 +239,7 @@ export default function Strategies(){
    <input type="time" aria-label="Quiet hours start" value={q.from} onChange={e=>{const n={...q,from:e.target.value};setQ(n);setQuiet(n);}}/><span>to</span><input type="time" aria-label="Quiet hours end" value={q.to} onChange={e=>{const n={...q,to:e.target.value};setQ(n);setQuiet(n);}}/>
    <span className="muted">{q.on?(inQuietHours()?'Active now: alerts are still listed but make no sound or popup.':'Alerts are silent during this window.'):'Off'}</span></div>
 
-  {!d?<article><div className="skel-wrap"><div className="skeleton" style={{width:'60%'}}/><div className="skeleton" style={{width:'80%'}}/><div className="skeleton" style={{width:'70%'}}/></div></article>:<div key={d.asset+d.tf} className="fadein">
+  {!d?<article>{!err&&<LoadingSkeleton kind="strategies" label="Loading strategies"/>}</article>:<div key={d.asset+d.tf} className="fadein">
    <article className="overview"><div className="kpis">
     <div><small>PRICE</small><strong><Flash value={livePrice}>{money(livePrice)}</Flash></strong><span className="muted">{live?.prices[asset]?'live':'last candle close'}</span></div>
     <div><small>MARKET BIAS</small><strong className={cls(d.consensus.label)}>{word(d.consensus.label)}</strong></div>

@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from '../loading-skeleton';
 import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useState} from 'react';
 import ThemeToggle from '../theme-toggle';
@@ -48,6 +49,7 @@ export default function OrderFlow(){
   <div className="selectors"><div><small>MARKET</small><div className="chiprow" role="tablist" aria-label="Market">{(['BTC','GOLD'] as const).map(a=><button key={a} role="tab" aria-selected={asset===a} className={asset===a?'active':''} onClick={()=>setAsset(a)}>{a==='BTC'?'Bitcoin · BTC/USDT':'Gold token · PAXG/USDT'}</button>)}</div></div></div>
   <article className="notice"><strong>Live exchange snapshot</strong><p>{d?d.source:'Connecting…'} · {asset==='GOLD'?'PAXG token, not XAU/USD. ':''}Not broker order flow.</p><details className="brief-details"><summary>Data limitations</summary><p>One exchange only. No historical order-book heatmap or hidden orders. Resting orders may be cancelled; they do not predict price.</p></details></article>
   {err&&!d&&<article><p className="warning">{err}</p></article>}
+  {!d&&!err&&<LoadingSkeleton kind="orderflow" label="Loading order flow"/>}
   {d&&<>
    <section className="statgrid">
     <article><small>MID PRICE</small><h2>{px(d.book.mid)}</h2><p className="muted">spread {d.book.spread} · updated {age}s ago</p></article>

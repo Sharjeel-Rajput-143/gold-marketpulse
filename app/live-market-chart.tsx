@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from './loading-skeleton';
 import {useEffect,useRef,useState} from 'react';
 import {CandlestickSeries,ColorType,createChart,type IChartApi,type ISeriesApi,type UTCTimestamp} from 'lightweight-charts';
 import {CHART_SYMBOL,chartBars,nativeInterval,streamBar,validBar,type ChartInterval,type LiveBar} from '../lib/live-chart';
@@ -77,7 +78,7 @@ export default function LiveMarketChart({asset,tf,height=330}:{asset:Asset;tf:Ch
  return <div className="live-market-chart">
   <div className="live-chart-head"><div><strong>{symbol} · {tf}</strong><small>{asset==='GOLD'?'Gold token proxy · Binance':'Bitcoin · Binance USDT'}</small></div><span className={'live-chart-state '+(state==='Streaming'?'up':state==='Polling'?'warn':'muted')}><i/>{state}</span></div>
   {last&&<div className="live-chart-ohlc"><strong className={last.c>=last.o?'up':'down'}>{last.c.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><small>O {last.o.toFixed(2)} · H {last.h.toFixed(2)} · L {last.l.toFixed(2)} · C {last.c.toFixed(2)}</small><small>{last.closed?'Closed':'Forming'}{updated?' · '+new Date(updated).toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' PKT':''}</small></div>}
-  <div ref={el} style={{height}} className="live-chart-canvas" aria-label={symbol+' '+tf+' live candlestick chart'}/>
+  <div className="live-chart-stage" style={{height}}><div ref={el} style={{height}} className="live-chart-canvas" aria-label={symbol+' '+tf+' live candlestick chart'}/>{!last&&<div className="live-chart-placeholder">{state==='Unavailable'?<div role="status" className="terminal-chart-empty">Chart feed unavailable · Retrying</div>:<LoadingSkeleton kind="chart" label="Loading live candles"/>}</div>}</div>
   <div className="live-chart-foot"><small>Exchange candles · USDT · Separate from completed-candle analysis</small><button type="button" onClick={()=>chartRef.current?.timeScale().scrollToRealTime()} title="Return to the latest candle">Latest ↦</button></div>
  </div>;
 }

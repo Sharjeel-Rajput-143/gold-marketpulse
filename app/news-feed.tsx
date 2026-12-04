@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from './loading-skeleton';
 import Link from 'next/link';
 import {useMemo,useState} from 'react';
 import type {Asset,Snapshot} from '../lib/types';
@@ -27,7 +28,7 @@ export default function NewsFeed({data,now,lastRefresh,error}:{data:Snapshot|nul
    <div className="nf-switch nf-secondary" role="group" aria-label="Importance">{([['important','Market-moving'],['all','All headlines']] as const).map(([m,label])=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>update(()=>setMode(m))}>{label}</button>)}</div>
   </div>
   <div className="nf-listhead"><h2>{asset==='GOLD'?'Gold news':asset==='BTC'?'Bitcoin news':'Market news'}</h2><small>{data?rows.length+' stories':'Loading…'}</small></div>
-  {!data?<div className="nf-empty" role="status">{error?'Unable to load news.':'Loading headlines…'}</div>:!rows.length?<div className="nf-empty"><strong>No matching stories</strong><p>{mode==='important'?'Try all headlines to include lower-impact news.':'Try another market or search.'}</p>{mode==='important'&&<button type="button" onClick={()=>update(()=>setMode('all'))}>Show all headlines</button>} <button type="button" onClick={reset}>Reset filters</button></div>:<div className="nf-list">
+  {!data?error?<div className="nf-empty" role="status">Unable to load news.</div>:<LoadingSkeleton kind="news" count={5} label="Loading news headlines"/>:!rows.length?<div className="nf-empty"><strong>No matching stories</strong><p>{mode==='important'?'Try all headlines to include lower-impact news.':'Try another market or search.'}</p>{mode==='important'&&<button type="button" onClick={()=>update(()=>setMode('all'))}>Show all headlines</button>} <button type="button" onClick={reset}>Reset filters</button></div>:<div className="nf-list">
    {rows.slice(0,limit).map(({news:n,related})=>{
     const parts=headlineParts(n),stale=cached||!!data.sources.find(s=>s.id===n.sourceId&&(!s.ok||s.stale));
     const assets:Asset[]=asset==='ALL'?(['GOLD','BTC'] as const).filter(a=>n.asset===a||n.asset==='BOTH'):[asset];

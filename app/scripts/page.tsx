@@ -1,4 +1,5 @@
 'use client';
+import LoadingSkeleton from '../loading-skeleton';
 import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useState} from 'react';
 import ThemeToggle from '../theme-toggle';
@@ -109,7 +110,7 @@ export default function Scripts(){
     steps={['Open a chart on TradingView and set the timeframe shown above.','Open the Pine Editor (bottom panel), clear it, paste the code, then press “Add to chart”.','Create alerts from the indicator’s alert conditions (Alert → Condition → this indicator).']}/>
    <CodePanel title="Exness Terminal · Indie" subtitle="Paste into the Indicators editor." code={src[id].indie} button="Copy Exness Indie script" file={`${s.id}.py`}
     steps={['Open the Exness Terminal chart and set the timeframe shown above.','Indicators → Create indicator, replace the template with the code, then save and add it to the chart.','Indie has no alert-condition keyword: create alerts on the Buy / Sell marker plots in the terminal if it offers them.']}/>
-  </section>:<article><p className="muted">{srcErr?<span className="warning">{srcErr}</span>:'Loading your script…'}</p></article>)
+  </section>:<article>{srcErr?<p className="warning">{srcErr}</p>:<LoadingSkeleton kind="code" label="Loading your script"/>}</article>)
   :<article className="lockcard"><div className="lockicon" aria-hidden>🔒</div><div><h2>Locked script</h2>
     <p>{order&&order.items.includes(id)?order.status==='pending'?'Awaiting payment confirmation and approval.':'This script is not released on your order.':`Request access to unlock the TradingView and Exness copy buttons for ${s.id.toUpperCase()}. Price: ${usd(price)}.`}</p>
     {!(order&&order.items.includes(id))&&<p><button onClick={()=>{setPicks(p=>p.includes(id)?p:[...p,id]);document.getElementById('request')?.scrollIntoView({behavior:'smooth'});}}>Add {s.id.toUpperCase()} to my request</button></p>}</div></article>}
