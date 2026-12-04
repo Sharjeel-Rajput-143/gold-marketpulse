@@ -101,3 +101,12 @@ button.icon-control svg{flex:none;display:block}
 @media(max-width:850px){.site-sidebar .site-nav.is-open{gap:10px}.adminnav a{flex:1 1 130px;text-align:center}}
 @media(max-width:480px){.start-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.start-tile{padding:11px}.start-tile small{font-size:11px}.start-tile strong{font-size:13px}.step-grid{grid-template-columns:minmax(0,1fr);gap:6px}.fold-card{padding:10px 12px}.adminnav a{flex:1 1 100px}}
 @media(max-width:350px){.start-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Compact feed status: avoid the shared .pill badge styles overriding flex layout. */
+.feed-status{margin:0 0 16px;padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:10px;min-width:0;font-size:12px;color:var(--muted)}
+.feed-status-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-width:0}
+.feed-state{display:inline-flex;align-items:center;gap:7px;font-weight:650;color:var(--text)}
+.feed-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.feed-state.good .feed-dot{background:var(--green)}.feed-state.warn .feed-dot{background:var(--amber)}.feed-state.bad .feed-dot{background:var(--red)}
+.feed-updated{font-variant-numeric:tabular-nums}.feed-details{margin:0 0 0 auto;min-width:0;max-width:100%}.feed-details summary{color:var(--accent);padding:4px 0}.feed-details[open]{flex-basis:100%;margin:0;padding-top:6px;border-top:1px solid var(--border)}.feed-diagnostics{overflow-wrap:anywhere}.feed-diagnostics ul{padding-left:18px;margin:6px 0 10px}.feed-diagnostics a{color:var(--accent)}
+@media(max-width:480px){.feed-status{padding:9px 11px}.feed-status-row{gap:6px 12px}.feed-details{margin-left:0}}

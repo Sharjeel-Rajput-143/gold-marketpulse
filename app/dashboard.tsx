@@ -113,12 +113,24 @@ const dayBadge=(e:Event,t:number)=>{if(e.timePrecision!=='datetime'||e.status!==
 
 /** Connection summary in plain words instead of raw counts. */
 function StatusPill({data,lastRefresh,error}:{data:Snapshot|null;lastRefresh:number;error:string}){
- const active=data?.sources.filter(x=>x.status!=='disabled'&&x.status!=='needs-key')??[],ok=active.filter(x=>x.ok).length,bad=active.length-ok;
- const state=error?'bad':!data?'wait':bad===0?'good':ok>=active.length*0.6?'warn':'bad';
- const label=error?'Connection problem':!data?'Connecting…':bad===0?'All data sources live':`${bad} data source${bad===1?'':'s'} having trouble`;
- return <div className={'status pill '+state}><span className="dot"/><strong>{label}</strong>
-  <span>{lastRefresh?<>News updated <LiveAge at={new Date(lastRefresh).toISOString()}/></>:'Fetching data…'}</span>
-  <span title="Sources that responded on their last attempt. A failing source keeps showing its last data, flagged as stale.">{ok} of {active.length} sources working</span><a href="/admin">Details →</a></div>;
+ const active=data?.sources.filter(x=>x.status!=='disabled'&&x.status!=='needs-key')??[];
+ const healthy=active.filter(x=>x.ok&&!x.stale).length,issues=active.filter(x=>!x.ok||x.stale);
+ const state=error?'bad':!data||!active.length?'wait':!issues.length?'good':healthy>0?'warn':'bad';
+ const label=error?(data?'Cached data':'Connection failed'):!data?'Connecting…':!active.length?'No active sources':!issues.length?'Feeds healthy':healthy>0?'Partial feed':'Feeds unavailable';
+ return <section className="feed-status" aria-label="Data feed status">
+  <div className="feed-status-row">
+   <span className={'feed-state '+state}><span className="feed-dot" aria-hidden="true"/>{label}</span>
+   <span className="feed-updated">{lastRefresh?<>Updated <LiveAge at={new Date(lastRefresh).toISOString()}/></>:'Awaiting update'}</span>
+   <details className="feed-details"><summary>Feed details</summary>
+    <div className="feed-diagnostics">
+     {data&&<p>{healthy} of {active.length} sources healthy</p>}
+     {error&&<p className="down">Refresh failed. {data?'Last available data is shown.':'No data available.'}</p>}
+     {issues.length>0&&<ul>{issues.map(s=><li key={s.id}>{s.name} · {s.stale?'Stale':s.status}</li>)}</ul>}
+     <Link href="/admin/sources">Manage sources ↗</Link>
+    </div>
+   </details>
+  </div>
+ </section>;
 }
 function ConfluenceBar({bull,bear,total}:{bull:number;bear:number;total:number}){
  const neutral=total-bull-bear,w=(n:number)=>`${(n/total)*100}%`;
