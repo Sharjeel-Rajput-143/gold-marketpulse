@@ -4,12 +4,12 @@ import {getSnapshot} from './sync';
 import {livePrices} from './prices';
 import {sessionClock,rangeFor,priorReference,rangeHistory,priceAction,parseInternational,officialCalendar,sessionNews,sessionBias,M15,type CalendarItem} from './gold-sessions';
 
-let cached:{at:number;items:CalendarItem[]}|null=null;
+let cached:{at:number;items:CalendarItem[];complete:boolean;status:string}|null=null;
 let pending:Promise<{items:CalendarItem[];complete:boolean;status:string}>|undefined;
 async function international(){
  const key=process.env.TRADING_ECONOMICS_API_KEY;
  if(!key)return {items:[],complete:false,status:'needs-key'};
- if(cached&&Date.now()-cached.at<60_000)return {items:cached.items,complete:true,status:'available'};
+ if(cached&&Date.now()-cached.at<60_000)return {items:cached.items,complete:cached.complete,status:cached.status};
  if(pending)return pending;
  pending=(async()=>{
   try{
@@ -20,7 +20,8 @@ async function international(){
    if(!r.ok)throw Error('provider');
    const raw=await r.json(),items=parseInternational(raw);
    if(!items.length)throw Error('no usable events');
-   cached={at:Date.now(),items};return {items,complete:raw.length<1000,status:raw.length<1000?'available':'possibly-truncated'};
+   const complete=raw.length<1000,status=complete?'available':'possibly-truncated';
+   cached={at:Date.now(),items,complete,status};return {items,complete,status};
   }catch{return {items:cached&&Date.now()-cached.at<3600_000?cached.items.map(e=>({...e,stale:true})):[],complete:false,status:'unavailable'};}
  })().finally(()=>{pending=undefined;});
  return pending;
@@ -44,7 +45,7 @@ export async function goldSession(id:'asian'|'new-york'){
  const spot=prices?.prices.GOLD,age=spot?.providerAt?now-Date.parse(spot.providerAt):NaN;
  const spotFresh=!!spot&&spot.source==='Gold API XAU/USD spot'&&age>=0&&age<=180_000;
  // Use international feed when available to avoid counting the same release twice.
- const events=calendar.items.length?calendar.items:officialCalendar(snapshot?.events??[]);
+ const events=calendar.complete?calendar.items:[...calendar.items,...officialCalendar(snapshot?.events??[]).filter(e=>!calendar.items.some(x=>x.country===e.country&&x.title.toLowerCase()===e.title.toLowerCase()&&x.time.slice(0,10)===e.time.slice(0,10)))];
  const news=sessionNews(id,events,calendar.complete,now);
  const bias=sessionBias({active:clock.active,fresh:!!range&&!!last&&!m.stale&&!h.stale,spotFresh,trend,action:openingAction,newsRisk:news.risk});
  return {at:new Date(now).toISOString(),id,clock,range,opening,previous,references,history,openingAction,referenceAction,frames,spot:spot??null,spotFresh,news,calendarStatus:calendar.status,bias,source:set?.source??null,note:'PAXG proxy candles, not broker XAUUSD. Session windows are weekday analytical windows; holidays and broker closures are not verified. Heuristic conditions are not calibrated trade predictions.'};
