@@ -1,6 +1,7 @@
 import {XMLParser} from 'fast-xml-parser';
 import {normalize,cleanText,safeHttpUrl} from './news';
 import {parseBeaSchedule,parseFomcCalendar,parseFredReleaseDates} from './calendar';
+import {parseBlsIcs,parseBlsMonth,parseBojSchedule} from './official-calendars';
 import {HttpError,safeFetch} from './security/url';
 import type {Rule} from './analysis';
 import type {Event,News,Quote,SourceConfig} from './types';
@@ -42,6 +43,27 @@ async function price(src:SourceConfig):Promise<ProviderResult>{
  return {quote:{asset:isBtc?'BTC':'GOLD',price:p,at:new Date().toISOString(),source:src.name.split(' – ')[0],changePct24h:ch},count:1,rateLimit:rl(r.headers)};
 }
 async function calendar(src:SourceConfig,now:number):Promise<ProviderResult>{
+ if(src.id==='bls-calendar'){
+  try{
+   const r=await safeFetch(src.url,{accept:'text/calendar, text/plain',maxBytes:3_000_000});
+   const events=parseBlsIcs(r.body,now);if(!events.length)throw Error('No usable iCalendar events');
+   return {events,count:events.length};
+  }catch{
+   // Official monthly HTML is a fallback if the iCalendar feed is unavailable or changed.
+   const date=new Date(now),months=[0,1].map(i=>new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+i,1)));
+   const events=(await Promise.all(months.map(async d=>{
+    const url='https://www.bls.gov/schedule/'+d.getUTCFullYear()+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'_sched_list.htm';
+    const r=await safeFetch(url,{accept:'text/html',maxBytes:3_000_000});
+    const rows=parseBlsMonth(r.body,now);if(!rows.length)throw Error('BLS monthly calendar parse failed');return rows;
+   }))).flat();
+   return {events,count:events.length};
+  }
+ }
+ if(src.id==='boj-calendar'){
+  const r=await safeFetch(src.url,{accept:'text/html',maxBytes:3_000_000});
+  const events=parseBojSchedule(r.body,now);if(!events.length)throw Error('BOJ calendar parse failed');
+  return {events,count:events.length};
+ }
  if(src.id==='fred-releases'){
   const key=process.env.FRED_API_KEY;if(!key)throw Error('FRED_API_KEY is not set');
   const today=new Date(now).toISOString().slice(0,10);

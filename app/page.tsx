@@ -49,7 +49,7 @@ function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:bo
  const rows=useMemo(()=>events.filter(e=>(past||e.status==='postponed'||e.status==='cancelled'||(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t))&&(impact==='ALL'||e.impact===impact)),[events,impact,past,t>>>12]);
  const nextId=rows.find(e=>e.status==='upcoming')?.id;
  return <article id="calendar">
-  <div className="sectionhead"><div><h2>{compact?'Next events':'Economic calendar'}</h2>{!compact&&<p>Official Fed, BEA and FRED sources plus verified manual records · all times PKT · unknown values are never estimated</p>}</div>
+  <div className="sectionhead"><div><h2>{compact?'Next events':'Economic calendar'}</h2>{!compact&&<p>Official BLS, Bank of Japan, Fed, BEA and optional FRED sources plus verified manual records · all times PKT · unknown values are never estimated</p>}</div>
    {!compact&&<div className="filters"><select aria-label="Impact" value={impact} onChange={e=>{setImpact(e.target.value);setLimit(EVENT_LIMIT);}}><option value="ALL">All impact</option><option value="HIGH">High impact</option><option value="MEDIUM">Medium</option></select>
     <label className="check"><input type="checkbox" checked={past} onChange={e=>setPast(e.target.checked)}/> Show released</label></div>}</div>
   <div className="tablewrap"><table className="caltable stack"><thead><tr><th>Date &amp; time (PKT)</th><th>Countdown</th><th>Event</th><th>Impact</th>{!compact&&<><th>Previous</th><th>Forecast</th><th>Actual</th></>}</tr></thead>
