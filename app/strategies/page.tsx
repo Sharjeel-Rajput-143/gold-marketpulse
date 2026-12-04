@@ -2,6 +2,7 @@
 import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import ThemeToggle from '../theme-toggle';
+import ToolbarIcon from '../toolbar-icon';
 import StrategyChart,{type Toggles} from './chart';
 import {alertsEnabled,inQuietHours,muted,process as processAlerts,quiet,setAlertsEnabled,setMuted,setQuiet,type Quiet} from './alerts';
 import {setSoundEnabled,useSound} from '../sound';
@@ -221,11 +222,11 @@ export default function Strategies(){
  <main>
   {busy&&<div className="scanbar" aria-hidden/>}
   <header><div><small>MULTI-STRATEGY MARKET SCANNER</small><h1>Strategies</h1><p>Technical setups from completed candles · Pakistan time (PKT)</p></div>
-   <div className="actions"><ThemeToggle/>
-    <button onClick={()=>{setAlertsEnabled(!alertsOn);setAlertsOn(!alertsOn);}} title="Strategy alerts for new confirmed setups, TP/SL, regime changes and risk warnings">{alertsOn?'🔔 Strategy alerts: on':'🔕 Strategy alerts: off'}</button>
-    <button onClick={()=>setSoundEnabled(!sound)} title="Alert sounds for the whole site">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button>
-    <button onClick={async()=>{if('Notification' in window)setNotif(await Notification.requestPermission());}} disabled={notif==='granted'||notif==='denied'||notif==='unsupported'}>{notif==='granted'?'🔔 Desktop: on':notif==='denied'?'🚫 Desktop blocked':'🔔 Enable desktop'}</button>
-    <button onClick={()=>void load()} disabled={busy}>{busy?'Scanning…':'Rescan'}</button></div></header>
+   <div className="actions icon-toolbar" role="group" aria-label="Strategy controls"><ThemeToggle/>
+    <button type="button" className="icon-control" onClick={()=>{setAlertsEnabled(!alertsOn);setAlertsOn(!alertsOn);}} aria-pressed={alertsOn} aria-label={alertsOn?'Disable strategy alerts':'Enable strategy alerts'} title={alertsOn?'Disable strategy alerts':'Enable strategy alerts'}><ToolbarIcon name="radar"/></button>
+    <button type="button" className="icon-control" onClick={()=>setSoundEnabled(!sound)} aria-pressed={sound} aria-label={sound?'Mute alert sounds':'Enable alert sounds'} title={sound?'Mute alert sounds':'Enable alert sounds'}><ToolbarIcon name={sound?'volume':'mute'}/></button>
+    {notif!=='unsupported'&&<button type="button" className="icon-control" onClick={async()=>{if('Notification' in window)try{setNotif(await Notification.requestPermission());}catch{}}} disabled={notif==='granted'||notif==='denied'} data-active={notif==='granted'} aria-label={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} title={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'}><ToolbarIcon name={notif==='granted'?'bell':'bell-off'}/></button>}
+    <button type="button" className="icon-control" onClick={()=>void load()} disabled={busy} aria-busy={busy} aria-label={busy?'Scanning strategies':'Rescan strategies'} title={busy?'Scanning strategies':'Rescan strategies'}><ToolbarIcon name="refresh"/></button></div></header>
 
   <div className="selectors"><div><small>ASSET</small><Chips value={asset} options={['BTC','GOLD'] as const} onChange={switchAsset} label="Asset" fmt={x=>x==='BTC'?'Bitcoin · BTC/USD':'Gold · XAU/USD'}/></div>
    <div><small>TIMEFRAME</small><Chips value={tf} options={ALL_TF} onChange={t=>{setTf(t);setOpen(null);}} label="Timeframe"/></div></div>

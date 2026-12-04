@@ -7,6 +7,7 @@ import {topNews} from '../lib/analysis';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
 import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
+import ToolbarIcon from './toolbar-icon';
 import ReleaseMonitor from './release-monitor';
 import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
@@ -285,7 +286,10 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  return <div className="shell"><SiteSidebar alertCount={alerts.length}/>
  <main id="overview">
   <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Gold & Bitcoin</p></div>
-   <div className="actions"><ThemeToggle/><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Alerts on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable alerts'}</button><button onClick={()=>{void refresh();void refreshTech();}} disabled={busy}>{busy?'Refreshing…':'Refresh'}</button></div></header>
+   <div className="actions icon-toolbar" role="group" aria-label="Dashboard controls"><ThemeToggle/>
+    <button type="button" className="icon-control" onClick={toggleSound} aria-pressed={sound} aria-label={sound?'Mute alert sounds':'Enable alert sounds'} title={sound?'Mute alert sounds':'Enable alert sounds'}><ToolbarIcon name={sound?'volume':'mute'}/></button>
+    {notif!=='unsupported'&&<button type="button" className="icon-control" onClick={enableNotifications} disabled={notif==='denied'||notif==='granted'} aria-label={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} title={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} data-active={notif==='granted'}><ToolbarIcon name={notif==='granted'?'bell':'bell-off'}/></button>}
+    <button type="button" className="icon-control" onClick={()=>{void refresh();void refreshTech();}} disabled={busy} aria-busy={busy} aria-label={busy?'Refreshing data':'Refresh data'} title={busy?'Refreshing data':'Refresh data'}><ToolbarIcon name="refresh"/></button></div></header>
   <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
   {error&&<p className="warning">Could not reach the server ({error}). Showing the last saved data.</p>}
 

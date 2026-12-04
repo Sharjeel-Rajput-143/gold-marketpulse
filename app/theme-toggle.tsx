@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import ToolbarIcon from './toolbar-icon';
 
 type Theme='light'|'dark';
 /** Switches between light and dark. The choice is saved; with no saved choice the OS preference is followed live. */
@@ -13,7 +14,7 @@ export default function ThemeToggle(){
   mq.addEventListener('change',onSystem);return()=>mq.removeEventListener('change',onSystem);
  },[]);
  const next:Theme=theme==='light'?'dark':'light';
- return <button type="button" className="themetoggle" aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} disabled={!theme}
+ return <button type="button" className="themetoggle icon-control" aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} disabled={!theme}
   onClick={()=>{document.documentElement.dataset.theme=next;try{localStorage.setItem('mp-theme',next);}catch{}setTheme(next);}}>
-  {theme==='light'?'🌙 Dark':theme==='dark'?'☀️ Light':'Theme'}</button>;
+  <ToolbarIcon name={next==='dark'?'moon':'sun'}/></button>;
 }

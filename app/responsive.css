@@ -65,3 +65,13 @@ select,input,textarea{max-width:100%;min-width:0}.formgrid textarea{width:100%;r
 }
 @media(max-width:350px){.site-brandrow .brand{font-size:16px}.matrix{grid-template-columns:repeat(2,minmax(0,1fr))}.shell .gs-hero .gs-grid,.shell .go-hero .go-grid{grid-template-columns:1fr}}
 @media(max-height:480px) and (orientation:landscape){.shell .site-sidebar{position:relative}}
+
+/* Minimal icon-only header controls; retain accessible names and touch targets. */
+.actions.icon-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;width:auto;gap:8px}
+button.icon-control,.actions>.icon-control{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:9px;color:var(--muted);line-height:1}
+button.icon-control:hover:not(:disabled){color:var(--text);border-color:var(--accent)}
+button.icon-control[aria-pressed=true],button.icon-control[data-active=true]{color:var(--accent);background:var(--active-bg);border-color:var(--active-border)}
+button.icon-control[data-active=true]:disabled{opacity:1;cursor:default}
+button.icon-control svg{flex:none;display:block}
+@media(prefers-reduced-motion:no-preference){button.icon-control[aria-busy=true] svg{animation:toolbar-spin .9s linear infinite}@keyframes toolbar-spin{to{transform:rotate(360deg)}}}
+@media(max-width:480px){.actions.icon-toolbar{gap:6px;justify-content:flex-start}.actions.icon-toolbar>*{flex:0 0 44px}}
