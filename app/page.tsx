@@ -4,6 +4,8 @@ import {topNews} from '../lib/analysis';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
 import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
+import ReleaseMonitor from './release-monitor';
+import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
 import type {LivePrice,LivePrices} from '../lib/prices';
 import type {Asset,Event,News,Quote,Snapshot,TechError,TechSignal,TechSnapshot,Timeframe} from '../lib/types';
@@ -247,8 +249,9 @@ export default function Dashboard(){
  useEffect(()=>{try{localStorage.setItem('mp-alerts',JSON.stringify(alerts));}catch{}},[alerts]);
  useEffect(()=>{
   for(const e of data?.events??[]){
+   if(e.status!=='upcoming'||e.timePrecision!=='datetime'||e.stale||e.verification==='unverified')continue;
    const min=(Date.parse(e.time)-now)/60000;
-   if(e.impact==='HIGH'&&min>0)for(const threshold of [5,15,30])if(min<=threshold&&min>threshold-2){notify(`event:${e.id}:${threshold}`,eventTitle(e.title,Math.ceil(min)),{dir:'MIXED'});break;}
+   if(e.impact==='HIGH'&&min>0)for(const threshold of [5,15,30,60])if(min<=threshold&&min>threshold-2){notify(`event:${e.id}:${threshold}`,eventTitle(e.title,Math.ceil(min)),{dir:'MIXED'});break;}
   }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[now,data]);
@@ -290,6 +293,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
      <div className="matrix" aria-label="Technical signal by timeframe (click for details)" title="Click a timeframe for full analysis">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')} onClick={()=>{setTf(t);setTab('markets');}}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
      <p className={cls(s?.direction)}>Headline signal: {s?.direction??'WAITING'} · {s?.strength??0}/100 <span className="muted">({s?.itemsUsed??0} stories)</span></p>
     </article>;})}</section>
+   <ReleaseMonitor tech={tech}/>
    {topLatest(3)}
    <CalendarTable compact events={data?.events??[]} onMore={()=>setTab('calendar')}/>
    <AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/>
@@ -354,7 +358,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </article>
   </>}
 
-  {tab==='calendar'&&<CalendarTable events={data?.events??[]}/>}
+  {tab==='calendar'&&<><ReleaseMonitor tech={tech}/><CalendarTable events={data?.events??[]}/></>}
   {tab==='alerts'&&<><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/><AlertsTable alerts={alerts} onClear={()=>setAlerts([])} now={now}/></>}
 
   <footer>Experimental rule-based signals (EMA/RSI/MACD and headline phrases), not calibrated predictions. Prices are public reference data for BTC/USD and XAU/USD, not the Exness feed, so your Exness chart can differ by spread. Technical signals are computed on Binance BTC/USDT and PAXG (gold token) candles, which can sit about 1% from Exness levels: use them for direction, not entry prices. Not investment advice.</footer>
