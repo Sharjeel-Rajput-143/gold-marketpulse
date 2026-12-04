@@ -12,7 +12,7 @@ import ToolbarIcon from './toolbar-icon';
 import ReleaseMonitor from './release-monitor';
 import NewsFeed from './news-feed';
 import FeedHealth from './feed-health';
-import {PriceChart} from './terminal-charts';
+import {PriceChart,CandleChart} from './terminal-charts';
 import {feedHealth} from '../lib/feed-health';
 import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
@@ -20,8 +20,8 @@ import type {LivePrice,LivePrices} from '../lib/prices';
 import type {Asset,Event,News,Quote,Snapshot,TechError,TechSignal,TechSnapshot,Timeframe} from '../lib/types';
 
 type Alert={id:string;title:string;at:string;dir?:AlertDir;asset?:string};
-const TIMEFRAMES:Timeframe[]=['5m','15m','30m','1h','4h','1d'];
-const TF_LABEL:Record<Timeframe,string>={'5m':'5m','15m':'15m','30m':'30m','1h':'1H','4h':'4H','1d':'1D'};
+const TIMEFRAMES:Timeframe[]=['1m','2m','5m','15m','30m','1h','4h','1d'];
+const TF_LABEL:Record<Timeframe,string>={'1m':'1m','2m':'2m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','4h':'4H','1d':'1D'};
 // 15m flips are too noisy to alert on.
 const ALERT_TFS:Timeframe[]=['1h','4h','1d'];
 const fmt=(v:string)=>new Date(v).toLocaleString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'medium',timeStyle:'short'});
@@ -329,7 +329,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <div className="techhead"><strong>Technical · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
     </div>
-    {cur&&isOk(cur)&&<><PriceChart values={cur.closes} label={TF_LABEL[tf]+' closes · '+cur.provider+(cur.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
+    {cur&&isOk(cur)&&<>{cur.candles?.length?<CandleChart candles={cur.candles} label={TF_LABEL[tf]+' completed candles · '+cur.provider+(cur.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>:<PriceChart values={cur.closes} label={TF_LABEL[tf]+' closes · '+cur.provider+(cur.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>}<p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
 
     <div className="matrix" aria-label="All timeframes">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')+(tf===t?' active':'')} onClick={()=>setTf(t)}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
     {all.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={all.length}/><p title="Confluence = how many timeframes agree. More agreement means a clearer picture.">Timeframes agreeing: {bull} bullish · {bear} bearish · {all.length-bull-bear} neutral of {all.length}</p></>}
@@ -339,12 +339,12 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <details><summary>News reasoning</summary>{s?.reasons.length?s.reasons.map((r,i)=><p key={i+r}>{r}</p>):<p>No qualifying headline evidence.</p>}</details>
    </article>;})}</section>
   <details className="help"><summary>How to read the indicators</summary>
-   <dl><dt>Timeframe (5m … 1D)</dt><dd>The length of each chart candle. Short ones (5m–30m) show quick moves; longer ones (1H–1D) show the bigger trend. When they disagree, the picture is mixed.</dd>
+   <dl><dt>Timeframe (1m … 1D)</dt><dd>The length of each chart candle. Short ones (1m–30m) show quick moves; longer ones (1H–1D) show the bigger trend. When they disagree, the picture is mixed.</dd>
     <dt>Bullish / Bearish / Neutral</dt><dd>Which way the rules lean: up, down, or no clear direction. It describes recent movement. It does not predict what happens next.</dd>
     <dt>EMA (moving average)</dt><dd>The average price over recent candles. A short average above a longer one is an uptrend; below is a downtrend.</dd>
     <dt>RSI</dt><dd>A 0–100 momentum gauge. Above 55 buyers are stronger, below 45 sellers are stronger. Above 70 or below 30 the move may be stretched.</dd>
     <dt>MACD</dt><dd>Compares two averages to show whether momentum is building up or fading.</dd>
-    <dt>Timeframes agreeing</dt><dd>The coloured bar shows how many of the six timeframes are bullish (green), neutral (grey) or bearish (red).</dd>
+    <dt>Timeframes agreeing</dt><dd>The coloured bar shows how many of the available timeframes are bullish (green), neutral (grey) or bearish (red).</dd>
     <dt>Headline score (0–100)</dt><dd>How strongly the last 24 hours of news lean one way. Repeats of the same story count once. It is not a probability.</dd></dl>
    <p>Unvalidated signals · Reference prices only.</p></details>
 

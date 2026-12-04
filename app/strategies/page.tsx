@@ -196,7 +196,7 @@ export default function Strategies(){
   try{const r=await fetch(`/api/strategies?asset=${asset}&tf=${tf}`);if(!r.ok)throw Error(`Server returned ${r.status}`);const j:Payload=await r.json();setD(j);setErr('');processAlerts(j as never);}
   catch(e){setErr(String((e as Error).message));}finally{setBusy(false);}
  },[asset,tf]);
- useEffect(()=>{setD(null);void load();const every=tf==='M1'||tf==='M3'?15000:30000,i=setInterval(()=>{if(!document.hidden)void load();},every);return()=>clearInterval(i);},[load,tf]);
+ useEffect(()=>{setD(null);void load();const every=tf==='M1'||tf==='M2'||tf==='M3'?15000:30000,i=setInterval(()=>{if(!document.hidden)void load();},every);return()=>clearInterval(i);},[load,tf]);
  // the other asset is monitored in the background so alerts still fire for it
  useEffect(()=>{const other=asset==='BTC'?'GOLD':'BTC',f=async()=>{if(document.hidden||!alertsEnabled())return;try{const r=await fetch(`/api/strategies?asset=${other}&tf=M15`);if(r.ok)processAlerts((await r.json()) as never);}catch{/* next round */}};const t=setTimeout(()=>void f(),8000),i=setInterval(f,60000);return()=>{clearTimeout(t);clearInterval(i);};},[asset]);
  useEffect(()=>{const f=async()=>{if(document.hidden)return;try{const r=await fetch('/api/prices');if(r.ok)setLive(await r.json());}catch{/* keep last */}};void f();const i=setInterval(f,5000);return()=>clearInterval(i);},[]);

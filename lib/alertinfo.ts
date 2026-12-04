@@ -5,11 +5,11 @@ export const KIND_OPTIONS:[AlertKind,string][]=[['outlook','Market outlook'],['n
 
 /** Typical look-ahead for a signal on each chart timeframe: about 2–4 candles of that timeframe. A rule of thumb, not a forecast horizon that has been tested. */
 export const HORIZON:Record<string,string>={
- '1m':'next 3–10 min',M1:'next 3–10 min',M3:'next 6–15 min','5m':'next 10–20 min',M5:'next 10–20 min','15m':'next 30–60 min',M15:'next 30–60 min','30m':'next 1–2 hours',M30:'next 1–2 hours',
+ '1m':'next 3–10 min',M1:'next 3–10 min','2m':'next 4–12 min',M2:'next 4–12 min',M3:'next 6–15 min','5m':'next 10–20 min',M5:'next 10–20 min','15m':'next 30–60 min',M15:'next 30–60 min','30m':'next 1–2 hours',M30:'next 1–2 hours',
  '1h':'next 2–4 hours',H1:'next 2–4 hours','4h':'next 8–16 hours',H4:'next 8–16 hours','1d':'next 1–3 days',D1:'next 1–3 days',W1:'next 1–3 weeks',
 };
 export const DIR_LABEL:Record<'UP'|'DOWN'|'MIXED',string>={UP:'▲ Up',DOWN:'▼ Down',MIXED:'↕ Volatile'};
-const TF_NAME:Record<string,string>={'5m':'5-minute','15m':'15-minute','30m':'30-minute','1h':'1-hour','4h':'4-hour','1d':'daily',M1:'1-minute',M3:'3-minute',M5:'5-minute',M15:'15-minute',M30:'30-minute',H1:'1-hour',H4:'4-hour',D1:'daily',W1:'weekly'};
+const TF_NAME:Record<string,string>={'1m':'1-minute','2m':'2-minute',M2:'2-minute','5m':'5-minute','15m':'15-minute','30m':'30-minute','1h':'1-hour','4h':'4-hour','1d':'daily',M1:'1-minute',M3:'3-minute',M5:'5-minute',M15:'15-minute',M30:'30-minute',H1:'1-hour',H4:'4-hour',D1:'daily',W1:'weekly'};
 const toDir=(d:string):AlertDir=>/^(BULL|UP)/i.test(d)?'UP':/^(BEAR|DOWN)/i.test(d)?'DOWN':null;
 const word=(d:AlertDir)=>d==='UP'?'up':d==='DOWN'?'down':'sideways';
 const asset=(a:string)=>a==='BTC'?'Bitcoin':a==='GOLD'?'Gold':a;

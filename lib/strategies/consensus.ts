@@ -65,7 +65,7 @@ export function newsRisk(events:{time:string;impact:string;status:string;timePre
 
 // ---------------------------------------------------------------- per-timeframe news windows (MarketPulse M1/M3/M5/M15 strategies)
 /** Experimental windows around HIGH-impact releases, in minutes. Weekly strategies only get an informational warning. */
-export const NEWS_WINDOWS:Partial<Record<TF,{before:number;after:number}>>={M1:{before:15,after:10},M3:{before:15,after:15},M5:{before:15,after:15},M15:{before:30,after:15}};
+export const NEWS_WINDOWS:Partial<Record<TF,{before:number;after:number}>>={M1:{before:15,after:10},M2:{before:15,after:15},M3:{before:15,after:15},M5:{before:15,after:15},M15:{before:30,after:15}};
 export type NewsWindow={blocked:boolean;phase:'before'|'after'|null;minutes:number|null;event:string|null;info:string|null};
 type CalEvent={title:string;time:string;impact:string;status:string;timePrecision:string};
 /**
@@ -91,7 +91,7 @@ export function newsWindow(events:CalEvent[],now:number,tf:TF):NewsWindow{
 // ---------------------------------------------------------------- separate bias layers (no single unexplained average)
 export type LayerName='Scalping'|'Intraday'|'Swing'|'Strategic';
 export const LAYERS:{name:LayerName;tfs:TF[];role:string}[]=[
- {name:'Scalping',tfs:['M1','M3','M5'],role:'Entry timing'},
+ {name:'Scalping',tfs:['M1','M2','M3','M5'],role:'Entry timing'},
  {name:'Intraday',tfs:['M15','M30','H1'],role:'Setup identification and broader confirmation'},
  {name:'Swing',tfs:['H4','D1'],role:'Market regime'},
  {name:'Strategic',tfs:['W1'],role:'Major direction'},

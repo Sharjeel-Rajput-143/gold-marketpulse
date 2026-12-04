@@ -1,8 +1,8 @@
 import type {Asset} from '../types';
 
-export type TF='M1'|'M3'|'M5'|'M15'|'M30'|'H1'|'H4'|'D1'|'W1';
-export const ALL_TF:TF[]=['M1','M3','M5','M15','M30','H1','H4','D1','W1'];
-export const TF_MS:Record<TF,number>={M1:60_000,M3:180_000,M5:300_000,M15:900_000,M30:1_800_000,H1:3_600_000,H4:14_400_000,D1:86_400_000,W1:604_800_000};
+export type TF='M1'|'M2'|'M3'|'M5'|'M15'|'M30'|'H1'|'H4'|'D1'|'W1';
+export const ALL_TF:TF[]=['M1','M2','M3','M5','M15','M30','H1','H4','D1','W1'];
+export const TF_MS:Record<TF,number>={M1:60_000,M2:120_000,M3:180_000,M5:300_000,M15:900_000,M30:1_800_000,H1:3_600_000,H4:14_400_000,D1:86_400_000,W1:604_800_000};
 
 /** OHLCV candle. timestamp = candle OPEN time (UTC ms). `closed` is false for the still-forming candle, which strategies never use. */
 export type Bar={timestamp:number;open:number;high:number;low:number;close:number;volume:number|null;closed:boolean};

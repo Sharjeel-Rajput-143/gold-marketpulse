@@ -43,3 +43,15 @@ export function OutcomeBar({correct,wrong,flat,missed}:{correct:number;wrong:num
  if(!total)return <p className="muted">Awaiting evaluated calls.</p>;
  return <figure className="terminal-outcomes"><figcaption><span>Recorded outcomes</span><small>{total} settled or missed</small></figcaption><div className="terminal-segments" role="img" aria-label={segments.map(x=>x.name+' '+x.n).join(', ')}>{segments.map(x=>x.n>0&&<span key={x.name} className={x.tone} style={{width:(x.n/total*100)+'%'}}/>)}</div><div className="terminal-legend">{segments.map(x=><span key={x.name}><i className={x.tone}/>{x.name} {x.n}</span>)}</div></figure>;
 }
+
+/** Actual OHLC, never a candlestick reconstructed from close-only points. */
+export function CandleChart({candles,label}:{candles:{t:number;o:number;h:number;l:number;c:number}[];label:string}){
+ const rows=candles.slice(-48);
+ if(rows.length<2||rows.some(b=>![b.t,b.o,b.h,b.l,b.c].every(Number.isFinite)||b.l<=0||b.h<Math.max(b.o,b.c)||b.l>Math.min(b.o,b.c)))return <div className="terminal-chart-empty">Candles unavailable</div>;
+ const lo=Math.min(...rows.map(b=>b.l)),hi=Math.max(...rows.map(b=>b.h)),span=hi-lo||1,step=304/rows.length;
+ const y=(v:number)=>hi===lo?65:10+(hi-v)/span*110;
+ return <figure className="terminal-candles"><figcaption>{label}</figcaption><svg viewBox="0 0 320 132" preserveAspectRatio="none" role="img" aria-label={label+', '+rows.length+' bars'}>
+ {[10,65,120].map(v=><line key={v} className="terminal-gridline" x1="8" x2="312" y1={v} y2={v}/>)}
+ {rows.map((b,i)=>{const x=8+(i+.5)*step,color=b.c>=b.o?'var(--green)':'var(--red)';return <g key={b.t}><title>{new Date(b.t).toISOString()} · O {b.o.toFixed(2)} H {b.h.toFixed(2)} L {b.l.toFixed(2)} C {b.c.toFixed(2)}</title><line x1={x} x2={x} y1={y(b.h)} y2={y(b.l)} stroke={color}/><rect x={x-step*.32} y={Math.min(y(b.o),y(b.c))} width={step*.64} height={Math.max(1,Math.abs(y(b.o)-y(b.c)))} fill={color}/></g>})}
+ </svg><div className="terminal-candle-axis"><small>{new Date(rows[0].t).toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit'})}</small><small>{lo.toFixed(2)} – {hi.toFixed(2)}</small><small>{new Date(rows.at(-1)!.t).toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit'})} PKT</small></div></figure>;
+}
