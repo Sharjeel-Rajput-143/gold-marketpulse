@@ -12,6 +12,7 @@ import ToolbarIcon from './toolbar-icon';
 import ReleaseMonitor from './release-monitor';
 import NewsFeed from './news-feed';
 import FeedHealth from './feed-health';
+import {PriceChart} from './terminal-charts';
 import {feedHealth} from '../lib/feed-health';
 import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
@@ -153,13 +154,7 @@ function NotifPanel({sound,onSound,onTest,notif,onNotif}:{sound:boolean;onSound:
    <div><strong>Desktop notifications</strong><p>{notif==='granted'?'Enabled · Browser notifications.':notif==='denied'?'Blocked · Change browser permissions.':notif==='unsupported'?'Not supported in this browser.':'Off · Enable browser notifications.'}</p>{notif==='default'&&<button onClick={onNotif}>Enable</button>}</div></div>
   <p className="muted">Alerts require an open page; background tabs may lag.</p></article>;
 }
-function Sparkline({values}:{values:number[]}){
- if(values.length<2)return null;
- const min=Math.min(...values),max=Math.max(...values),span=max-min||1;
- const pts=values.map((v,i)=>`${(i/(values.length-1)*100).toFixed(2)},${(28-(v-min)/span*26).toFixed(2)}`).join(' ');
- const up=values[values.length-1]>=values[0];
- return <svg className="spark" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="Recent closing prices"><polyline points={pts} fill="none" stroke={up?'var(--green)':'var(--red)'} strokeWidth="1.5" vectorEffect="non-scaling-stroke"/></svg>;
-}
+
 
 export default function Dashboard(){
  const [data,setData]=useState<Snapshot|null>(null);
@@ -305,10 +300,11 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   {tab==='overview'&&<>
    <div className="start-grid" aria-label="Explore market intelligence"><Link className="start-tile" href="/gold-outlook"><strong>Gold outlook <span aria-hidden>↗</span></strong><small>Direction · Confirmation · Accuracy</small></Link><Link className="start-tile" href="/calendar"><strong>Next economic news <span aria-hidden>↗</span></strong><small>Countdown · Release values</small></Link><Link className="start-tile" href="/sessions/asian"><strong>Asian session <span aria-hidden>↗</span></strong><small>Opening range · Key levels</small></Link><Link className="start-tile" href="/sessions/new-york"><strong>New York session <span aria-hidden>↗</span></strong><small>US news · Session levels</small></Link></div>
    <section className="two">{(['BTC','GOLD'] as const).map(asset=>{
-    const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset);
-    return <article key={asset} className="mini">
+    const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset),chart=techFor(asset,'15m');
+    return <article key={asset} className="mini terminal-market">
      <small>{asset==='BTC'?'₿ BITCOIN / USD':'◆ GOLD / USD'}</small>
      <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
+     {chart&&isOk(chart)?<PriceChart values={chart.closes} label={'15m closes · '+(asset==='GOLD'?'Gold proxy':'BTC reference')+(chart.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>:<div className="terminal-chart-empty">Chart unavailable</div>}
      <div className="matrix" aria-label="Technical signal by timeframe (click for details)" title="Click a timeframe for full analysis">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')} onClick={()=>{setTf(t);setTab('markets');}}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
      <p className={cls(s?.direction)}>Headline signal: {s?.direction??'WAITING'} · {s?.strength??0}/100 <span className="muted">({s?.itemsUsed??0} stories)</span></p>
     </article>;})}</section>
@@ -333,7 +329,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <div className="techhead"><strong>Technical · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
     </div>
-    {cur&&isOk(cur)&&<><Sparkline values={cur.closes}/><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
+    {cur&&isOk(cur)&&<><PriceChart values={cur.closes} label={TF_LABEL[tf]+' closes · '+cur.provider+(cur.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
 
     <div className="matrix" aria-label="All timeframes">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')+(tf===t?' active':'')} onClick={()=>setTf(t)}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
     {all.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={all.length}/><p title="Confluence = how many timeframes agree. More agreement means a clearer picture.">Timeframes agreeing: {bull} bullish · {bear} bearish · {all.length-bull-bear} neutral of {all.length}</p></>}

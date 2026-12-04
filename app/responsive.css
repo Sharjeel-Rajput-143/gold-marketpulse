@@ -113,3 +113,28 @@ button.icon-control svg{flex:none;display:block}
 
 /* Shared numeric feed health, not a signal confidence score. */
 .feed-percent{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}.feed-label{font-size:12px;font-weight:500;color:var(--muted)}.feed-state.good .feed-percent{color:var(--green)}.feed-state.warn .feed-percent{color:var(--amber)}.feed-state.bad .feed-percent{color:var(--red)}.feed-state.wait .feed-percent{color:var(--muted)}
+
+/* Data-driven terminal visuals; no fake price or confidence values. */
+.terminal-ring{width:34px;height:34px;flex:none;overflow:visible;color:var(--accent)}
+.terminal-track{stroke:var(--border-strong)}.terminal-ring-value{stroke:currentColor;transition:stroke-dasharray .65s ease}
+.feed-state.good .terminal-ring{color:var(--green)}.feed-state.warn .terminal-ring{color:var(--amber)}.feed-state.bad .terminal-ring{color:var(--red)}
+.terminal-price,.terminal-range,.terminal-outcomes{margin:12px 0;min-width:0}
+.terminal-price figcaption,.terminal-range figcaption,.terminal-outcomes figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
+.terminal-price figcaption strong{color:inherit;font-variant-numeric:tabular-nums}
+.terminal-price.up figcaption strong{color:var(--green)}.terminal-price.down figcaption strong{color:var(--red)}
+.terminal-price svg{width:100%;height:96px;display:block}
+.terminal-gridline{stroke:var(--border);stroke-width:.7;stroke-dasharray:3 5}
+.terminal-chart-empty{min-height:68px;display:grid;place-items:center;color:var(--muted);font-size:12px;border:1px dashed var(--border);border-radius:8px;margin:10px 0}
+.terminal-market{position:relative;border-top:2px solid var(--active-border)}
+.terminal-accuracy{display:flex;align-items:center;gap:10px;color:var(--accent)}.terminal-accuracy .terminal-ring{width:46px;height:46px}
+.terminal-bars{display:flex;align-items:flex-end;gap:6px;border-bottom:1px solid var(--border);padding:8px 0;min-width:0}
+.terminal-barcol{flex:1;min-width:0;display:grid;gap:5px;text-align:center}.terminal-barcol small{font-size:10px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.terminal-bartrack{height:88px;display:flex;align-items:flex-end;justify-content:center;background:var(--panel-alt);border-radius:4px}
+.terminal-bar{width:72%;background:var(--muted);border-radius:3px 3px 0 0;transform-origin:bottom;transition:height .5s ease}.terminal-bar.up{background:var(--green)}.terminal-bar.down{background:var(--red)}
+.terminal-segments{height:12px;display:flex;overflow:hidden;border-radius:6px;background:var(--panel-alt)}.terminal-segments span{transition:width .4s ease}
+.terminal-segments .correct,.terminal-legend .correct{background:var(--green)}.terminal-segments .wrong,.terminal-legend .wrong{background:var(--red)}.terminal-segments .flat,.terminal-legend .flat{background:var(--muted)}.terminal-segments .missed,.terminal-legend .missed{background:var(--amber)}
+.terminal-legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}.terminal-legend span{display:inline-flex;gap:5px;align-items:center}.terminal-legend i{width:8px;height:8px;border-radius:2px}
+[data-theme=dark] .terminal-market,[data-theme=dark] .go-hero,[data-theme=dark] .gs-hero{background-image:linear-gradient(135deg,rgba(124,183,255,.045),transparent 60%)}
+@media(prefers-reduced-motion:no-preference){.terminal-price{animation:terminal-reveal .45s ease-out}.terminal-bar{animation:terminal-grow .55s ease-out both}.terminal-market,.start-tile,.nf-story{transition:border-color .2s,background-color .2s}.terminal-market:hover{border-top-color:var(--accent)}@keyframes terminal-reveal{from{opacity:.3;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}@keyframes terminal-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}}
+@media(prefers-reduced-motion:reduce){.terminal-ring-value,.terminal-bar,.terminal-segments span{transition:none}}
+@media(max-width:480px){.terminal-price svg{height:76px}.terminal-ring{width:30px;height:30px}.terminal-bartrack{height:70px}.terminal-bars{gap:3px}.terminal-barcol small{font-size:9px}}
