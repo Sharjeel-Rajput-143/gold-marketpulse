@@ -16,18 +16,18 @@ function CandleScene({frame,background=false}:{frame:Frame;background?:boolean})
  </svg>;
 }
 export default function PricingExperience({children}:{children:ReactNode}){
- const [id,setId]=useState<DemoScenario['id']>('gold-up'),[tick,setTick]=useState(0),[paused,setPaused]=useState(false),[reduced,setReduced]=useState(false);
+ const [id,setId]=useState<DemoScenario['id']>('gold-up'),[tick,setTick]=useState(0),[reduced,setReduced]=useState(false);
  const scenario=DEMO_SCENARIOS.find(s=>s.id===id)??DEMO_SCENARIOS[0],frame=useMemo(()=>demoFrame(scenario,tick),[scenario,tick]);
  useEffect(()=>{const m=matchMedia('(prefers-reduced-motion: reduce)'),sync=()=>setReduced(m.matches);sync();m.addEventListener('change',sync);return()=>m.removeEventListener('change',sync)},[]);
- useEffect(()=>{if(paused||reduced)return;const timer=setInterval(()=>{if(!document.hidden)setTick(t=>t+1)},DEMO_TICK_MS);return()=>clearInterval(timer)},[paused,reduced]);
+ useEffect(()=>{if(reduced)return;const timer=setInterval(()=>{if(!document.hidden)setTick(t=>t+1)},DEMO_TICK_MS);return()=>clearInterval(timer)},[reduced]);
  const color=scenario.step>0?'up':scenario.step<0?'down':'muted';
  return <section className="smp-hero bs-pricing-hero"><CandleScene frame={frame} background/>{children}
  <div className="bs-demo">
  <div className="bs-demo-heading"><div className="bs-demo-brand"><div><small>BLUESHARK TRADING ASSISTANT</small><h2>From market data to a clearer decision</h2></div></div><span className="bs-demo-label">Illustrative demo · Not live data</span></div>
- <div className="bs-demo-tabs" role="group" aria-label="Example market scenario">{DEMO_SCENARIOS.map(s=><button key={s.id} type="button" aria-pressed={id===s.id} onClick={()=>{setId(s.id);setTick(0)}}>{s.asset} · {s.direction}</button>)}<button type="button" onClick={()=>setTick(0)} aria-label="Replay illustrative analysis">Replay ↻</button>{!reduced&&<button type="button" aria-pressed={paused} onClick={()=>setPaused(p=>!p)}>{paused?'Resume chart':'Pause chart'}</button>}</div>
+ <div className="bs-demo-tabs" role="group" aria-label="Example market scenario">{DEMO_SCENARIOS.filter(s=>s.step!==0).map(s=><button key={s.id} type="button" aria-pressed={id===s.id} onClick={()=>{setId(s.id);setTick(0)}}>{s.asset} · {s.direction}</button>)}</div>
  <div className="bs-demo-flow"><div><small>01 · SCAN</small><strong>{scenario.asset} market</strong><span>Price · News · Trend</span></div><div><small>02 · CHECK</small><strong>Confirm setup</strong><span>Completed candles · Risk</span></div><div className="bs-demo-decision"><small>03 · DIRECTION EXAMPLE</small><strong className={color}>{scenario.step>0?'↑ Bullish':scenario.step<0?'↓ Bearish':'↔ Wait'}</strong><span>{scenario.step===0?'No clear direction':'Conditional bias'}</span></div></div>
  <p className="bs-demo-note">{scenario.note}</p>
- <div className="bs-demo-screen"><div className="bs-demo-charthead"><strong>{scenario.asset} · Simulated market</strong><span className="bs-demo-running"><i className={paused||reduced?'paused':''}/>{paused||reduced?'Paused':'Running demo'}</span><span className={color}>{scenario.direction}</span></div><CandleScene frame={frame}/><div className="bs-demo-clock"><small>{paused||reduced?'Simulation paused':'Next simulated candle in '+frame.seconds+'s'}</small><span className="bs-demo-progress" aria-hidden="true"><i style={{width:frame.progress*100+'%'}}/></span></div><small>Synthetic price index · Loops every 12 minutes · No actual prediction or market prices.</small></div>
+ <div className="bs-demo-screen"><div className="bs-demo-charthead"><strong>{scenario.asset} · Simulated market</strong><span className="bs-demo-running"><i className={reduced?'paused':''}/>{reduced?'Paused':'Running demo'}</span><span className={color}>{scenario.direction}</span></div><CandleScene frame={frame}/><div className="bs-demo-clock"><small>{reduced?'Simulation paused':'Next simulated candle in '+frame.seconds+'s'}</small><span className="bs-demo-progress" aria-hidden="true"><i style={{width:frame.progress*100+'%'}}/></span></div><small>Synthetic price index · Loops every 12 minutes · No actual prediction or market prices.</small></div>
  <p className="bs-demo-disclaimer">BlueShark helps traders research opportunities, compare directional evidence and review risk. It does not execute trades or guarantee profit.</p>
  </div></section>;
 }
