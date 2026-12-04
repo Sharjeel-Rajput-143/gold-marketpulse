@@ -1,4 +1,7 @@
 'use client';
+import Link from 'next/link';
+import {usePathname,useRouter} from 'next/navigation';
+import {dashboardPath,dashboardTab,legacyDashboardPath,type Tab} from '../lib/dashboard-routes';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {topNews} from '../lib/analysis';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
@@ -39,7 +42,6 @@ function EventCountdown({e,t}:{e:Event;t:number}){
  if(e.timePrecision==='date'){const d=Math.ceil((Date.parse(e.time)-t)/86400000);return <span className="muted">{d<=0?'Today':`In ${d} day${d===1?'':'s'}`}<small>time not published</small></span>;}
  return <strong className="countdown">{dhms(Date.parse(e.time)-t)}</strong>;
 }
-type Tab='overview'|'markets'|'news'|'calendar'|'alerts';
 const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['alerts','Alerts','Alerts']];
 const EVENT_LIMIT=8;
 /** One shared 1-second timer drives every countdown in the table, so only this component re-renders each second. */
@@ -155,12 +157,19 @@ export default function Dashboard(){
  const [filter,setFilter]=useState('ALL');
  const [source,setSource]=useState('ALL'),[query,setQuery]=useState(''),[limit,setLimit]=useState(PAGE);
  const [tf,setTf]=useState<Timeframe>('1h');
- const [tab,setTabState]=useState<Tab>('overview');
- const setTab=useCallback((t:Tab)=>{setTabState(t);history.replaceState(null,'','#'+t);window.scrollTo({top:0});},[]);
+ const pathname=usePathname(),router=useRouter();
+ const tab=dashboardTab(pathname);
+ const setTab=useCallback((t:Tab)=>{router.push(dashboardPath(t));},[router]);
+ // Old bookmarks such as /#markets still work. Only known dashboard hashes are migrated.
  useEffect(()=>{
-  const read=()=>{const h=location.hash.slice(1);if(TABS.some(x=>x[0]===h))setTabState(h as Tab);};
-  read();window.addEventListener('hashchange',read);return()=>window.removeEventListener('hashchange',read);
- },[]);
+  const migrate=()=>{
+   const target=legacyDashboardPath(window.location.pathname,window.location.hash);
+   if(target!==null)router.replace(target+window.location.search);
+  };
+  migrate();window.addEventListener('hashchange',migrate);
+  return()=>window.removeEventListener('hashchange',migrate);
+ },[pathname,router]);
+ useEffect(()=>{window.scrollTo({top:0});},[pathname]);
  const [now,setNow]=useState(Date.now());
  const [busy,setBusy]=useState(false),[lastRefresh,setLastRefresh]=useState(0);
  const seen=useRef(new Set<string>()),initialized=useRef(false),running=useRef(false);
@@ -271,7 +280,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    <article><div className="sectionhead"><h2>🕒 Latest news</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
  return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
-  <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}{id==='alerts'&&alerts.length>0&&<span className="count">{alerts.length}</span>}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
+  <nav>{TABS.map(([id,label])=><Link key={id} href={dashboardPath(id)} className={tab===id?'active':''} aria-current={tab===id?'page':undefined}>{label}{id==='alerts'&&alerts.length>0&&<span className="count">{alerts.length}</span>}</Link>)}<Link href="/strategies">Strategies</Link><Link href="/orderflow">Order flow</Link><Link href="/scripts">Chart scripts</Link><Link href="/admin">Operations ↗</Link></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
  <main id="overview">
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
