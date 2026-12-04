@@ -2,7 +2,7 @@ import './style.css';
 import './responsive.css';
 import SoundGate from './sound-gate';
 export const viewport={width:'device-width',initialScale:1,viewportFit:'cover' as const,themeColor:[{media:'(prefers-color-scheme: dark)',color:'#0a101b'},{media:'(prefers-color-scheme: light)',color:'#f3f6fb'}]};
-export const metadata={title:'MarketPulse | Market intelligence',description:'BTC and gold news monitoring'};
+export const metadata={title:'SharkMarketPulse | Market intelligence',description:'Live gold and Bitcoin research, charts, strategies and economic intelligence.'};
 // Runs before first paint so the saved (or system) theme is applied with no flash. Static string, no user input.
 const THEME_SCRIPT="(function(){var d=document.documentElement;try{var t=localStorage.getItem('mp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.dataset.theme=t;}catch(e){d.dataset.theme='dark';}})();";
 export default function Layout({children}:{children:React.ReactNode}){

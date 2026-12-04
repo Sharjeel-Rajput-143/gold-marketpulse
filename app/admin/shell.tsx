@@ -3,7 +3,7 @@ import {useCallback,useEffect,useState,type ReactNode} from 'react';
 import ThemeToggle from '../theme-toggle';
 
 export type Call=(path:string,init?:{method?:string;body?:unknown})=>Promise<any>;
-const LINKS=[['/admin','Overview'],['/admin/sources','Sources'],['/admin/events','Calendar events'],['/admin/strategies','Strategies'],['/admin/scripts','Script orders'],['/admin/rules','Analysis rules'],['/admin/logs','Logs']];
+const LINKS=[['/admin','Overview'],['/admin/membership','Membership'],['/admin/sources','Sources'],['/admin/events','Calendar events'],['/admin/strategies','Strategies'],['/admin/scripts','Script orders'],['/admin/rules','Analysis rules'],['/admin/logs','Logs']];
 export const ago=(v?:string|null)=>{if(!v)return '—';const s=Math.round((Date.now()-Date.parse(v))/1000);return s<60?`${s}s ago`:s<3600?`${Math.round(s/60)}m ago`:s<86400?`${Math.round(s/3600)}h ago`:`${Math.round(s/86400)}d ago`;};
 export const until=(v?:string|null)=>{if(!v)return '—';const s=Math.round((Date.parse(v)-Date.now())/1000);return s<=0?'due':s<60?`in ${s}s`:s<3600?`in ${Math.round(s/60)}m`:`in ${(s/3600).toFixed(1)}h`;};
 
