@@ -26,7 +26,7 @@ export const rs01:StrategyDef={
 
 // ---------------------------------------------------------------- RS-02 RSI + MACD momentum
 export const rs02:StrategyDef={
- id:'rs-02-rsi-macd',name:'RSI + MACD Momentum Confirmation',category:'Momentum',family:'momentum',platform:'Research',assets:['BTC','GOLD'],timeframes:['M5','M15','M30','H1'],defaultTf:'M15',htfNeeded:[],
+ id:'rs-02-rsi-macd',name:'RSI + MACD Momentum Confirmation',category:'Momentum',family:'momentum',platform:'Research',assets:['BTC','GOLD'],timeframes:['M1','M2','M5','M15','M30','H1'],defaultTf:'M15',htfNeeded:[],
  defaults:{rsi:14,macdFast:12,macdSlow:26,macdSignal:9,cooldown:4},bounds:{rsi:[2,50],macdFast:[3,30],macdSlow:[10,60],macdSignal:[3,20],cooldown:[0,50]},verification:'proposed',sourceNote:NOTE+' RSI overbought/oversold readings are NOT treated as reversal signals.',enabledByDefault:true,consensus:true,version:'1.0.0',
  rules:['Bullish: RSI > 50, MACD line above its signal, histogram positive and rising, and a higher low (last 3 lows above the previous 3).','Bearish: the mirror image.','Fires on the transition into the setup, with a cooldown.'],
  evaluate(ctx){

@@ -40,8 +40,8 @@ export type ProviderHealth={
  nextSync:string|null;rateLimit?:string|null;
 };
 
-export type Timeframe='5m'|'15m'|'30m'|'1h'|'4h'|'1d';
+export type Timeframe='1m'|'2m'|'5m'|'15m'|'30m'|'1h'|'4h'|'1d';
 export type Candle={t:number;o:number;h:number;l:number;c:number};
-export type TechSignal={asset:Asset;tf:Timeframe;direction:Direction;score:number;strength:number;price:number;rsi:number|null;emaFast:number;emaSlow:number;macdHist:number;closes:number[];provider:string;at:string;notes:string[]};
+export type TechSignal={asset:Asset;tf:Timeframe;direction:Direction;score:number;strength:number;price:number;rsi:number|null;emaFast:number;emaSlow:number;macdHist:number;closes:number[];candles?:Candle[];provider:string;at:string;notes:string[]};
 export type TechError={asset:Asset;tf:Timeframe;error:string};
 export type TechSnapshot={at:string;items:(TechSignal|TechError)[]};

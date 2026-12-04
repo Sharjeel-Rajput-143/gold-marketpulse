@@ -1,17 +1,18 @@
 import {techSignal} from './indicators';
 import {referenceBasis} from './prices';
+import {getCandles,completed,freshness} from './strategies/data';
 import type {Asset,Candle,TechError,TechSignal,TechSnapshot,Timeframe} from './types';
 
-export const TIMEFRAMES:Timeframe[]=['5m','15m','30m','1h','4h','1d'];
+export const TIMEFRAMES:Timeframe[]=['1m','2m','5m','15m','30m','1h','4h','1d'];
 const ASSETS:Asset[]=['BTC','GOLD'];
 // Reference data for the Exness symbols BTCUSD and XAUUSD. Exness itself has no public price API, so candles come from free public
 // markets: BTC from BTC/USDT spot, gold from PAXG (a gold-backed token). Binance candles are moved onto the USD reference (Kraken BTC/USD,
 // XAU/USD spot) with a measured ratio (see referenceBasis), so prices line up with the live price card. A constant ratio never changes a signal.
 const SYMBOL:Record<Asset,string>={BTC:'BTCUSDT',GOLD:'PAXGUSDT'};
 const KRAKEN_PAIR:Record<Asset,string>={BTC:'XBTUSD',GOLD:'PAXGUSD'};
-const KRAKEN_MINUTES:Record<Timeframe,number>={'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440};
+const KRAKEN_MINUTES:Partial<Record<Timeframe,number>>={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440};
 // Longer timeframes change slowly, so cache them longer instead of re-fetching everything every poll.
-const TTL:Record<Timeframe,number>={'5m':30_000,'15m':45_000,'30m':60_000,'1h':90_000,'4h':300_000,'1d':600_000};
+const TTL:Record<Timeframe,number>={'1m':15_000,'2m':15_000,'5m':30_000,'15m':45_000,'30m':60_000,'1h':90_000,'4h':300_000,'1d':600_000};
 const LIMIT=120;
 
 type Provider={name:string;load:(asset:Asset,tf:Timeframe)=>Promise<Candle[]>};
@@ -36,6 +37,17 @@ const providers:Provider[]=[
 ];
 
 async function load(asset:Asset,tf:Timeframe):Promise<TechSignal>{
+ if(tf==='1m'||tf==='2m'){
+  const interval=tf==='1m'?'M1':'M2',set=await getCandles(asset,interval),now=Date.now(),step=tf==='1m'?60_000:120_000;
+  const closed=completed(set.bars).filter(b=>b.timestamp+step<=now).sort((a,b)=>a.timestamp-b.timestamp);
+  // Use only the latest continuous run. A missing minute is not a synthetic candle.
+  let start=closed.length-1;while(start>0&&closed[start].timestamp-closed[start-1].timestamp===step)start--;
+  const contiguous=closed.slice(Math.max(0,start)).slice(-LIMIT);
+  if(freshness(contiguous,interval,now).stale)throw Error('Short timeframe candles stale');
+  const candles=contiguous.map(b=>({t:b.timestamp,o:b.open,h:b.high,l:b.low,c:b.close}));
+  const signal=techSignal(asset,tf,candles,set.source,now);
+  return {...signal,candles:candles.slice(-48)};
+ }
  const errors:string[]=[];
  for(const p of providers){
   try{

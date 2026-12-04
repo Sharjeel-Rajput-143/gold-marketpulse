@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef} from 'react';
 import {CandlestickSeries,ColorType,LineSeries,LineStyle,createChart,createSeriesMarkers,type IChartApi,type ISeriesApi,type SeriesMarker,type Time,type UTCTimestamp} from 'lightweight-charts';
+import {viewportAfterRefresh,type Range} from '../../lib/chart-viewport';
 import type {Levels,Overlay} from '../../lib/strategies/types';
 
 export type Bar={t:number;o:number;h:number;l:number;c:number};
@@ -31,12 +32,12 @@ class ZonePrimitive{
 const css=(n:string,fallback:string)=>typeof document==='undefined'?fallback:(getComputedStyle(document.documentElement).getPropertyValue(n).trim()||fallback);
 
 export default function StrategyChart({bars,overlays,levels,toggles,height=380}:{bars:Bar[];overlays:Overlay[];levels:Levels|null;toggles:Toggles;height?:number}){
- const ref=useRef<HTMLDivElement>(null);
+ const ref=useRef<HTMLDivElement>(null),saved=useRef<{bars:Bar[];range:Range|null}|null>(null);
  useEffect(()=>{
   const el=ref.current;if(!el||!bars.length)return;
   const text=css('--muted','#91a1b8'),grid=css('--border','#253247'),up=css('--green','#45d6a1'),down=css('--red','#ff7888');
   const chart=createChart(el,{height,autoSize:true,layout:{background:{type:ColorType.Solid,color:'transparent'},textColor:text,attributionLogo:true},grid:{vertLines:{color:grid},horzLines:{color:grid}},
-   rightPriceScale:{borderColor:grid},timeScale:{borderColor:grid,timeVisible:true,secondsVisible:false,tickMarkFormatter:(t:Time)=>pkt(t as number,false)},localization:{timeFormatter:(t:Time)=>pkt(t as number,true)+' PKT'}});
+   rightPriceScale:{borderColor:grid},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true,axisDoubleClickReset:true},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},kineticScroll:{mouse:true,touch:true},timeScale:{borderColor:grid,timeVisible:true,secondsVisible:false,minBarSpacing:2,lockVisibleTimeRangeOnResize:true,tickMarkFormatter:(t:Time)=>pkt(t as number,false)},localization:{timeFormatter:(t:Time)=>pkt(t as number,true)+' PKT'}});
   const candles=chart.addSeries(CandlestickSeries,{upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down});
   candles.setData(bars.map(b=>({time:ts(b.t),open:b.o,high:b.h,low:b.l,close:b.c})));
   if(toggles.indicators)for(const o of overlays)if(o.kind==='line')chart.addSeries(LineSeries,{color:o.color,lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:o.label}).setData(o.points.map(p=>({time:ts(p.time),value:p.value})));
@@ -53,15 +54,17 @@ export default function StrategyChart({bars,overlays,levels,toggles,height=380}:
   if(toggles.levels){
    for(const o of overlays)if(o.kind==='level')candles.createPriceLine({price:o.price,color:o.color,lineWidth:1,lineStyle:LineStyle.Dashed,title:o.label});
    if(levels){
-    candles.createPriceLine({price:levels.entry,color:'#7cb7ff',lineWidth:2,lineStyle:LineStyle.Solid,title:'Entry'});
+    candles.createPriceLine({price:levels.entry,color:css('--accent','#62bbff'),lineWidth:2,lineStyle:LineStyle.Solid,title:'Entry'});
     candles.createPriceLine({price:levels.stopLoss,color:down,lineWidth:1,lineStyle:LineStyle.Dashed,title:'SL'});
     candles.createPriceLine({price:levels.takeProfit1,color:up,lineWidth:1,lineStyle:LineStyle.Dashed,title:'TP1'});
     if(levels.takeProfit2!==null)candles.createPriceLine({price:levels.takeProfit2,color:up,lineWidth:1,lineStyle:LineStyle.Dotted,title:'TP2'});
     if(levels.takeProfit3!==null)candles.createPriceLine({price:levels.takeProfit3,color:up,lineWidth:1,lineStyle:LineStyle.Dotted,title:'TP3'});
    }
   }
-  chart.timeScale().setVisibleLogicalRange({from:Math.max(0,bars.length-120),to:bars.length+6});
-  return()=>chart.remove();
+  const prior=saved.current,range=prior?viewportAfterRefresh(prior.bars,bars,prior.range):null;
+  chart.timeScale().setVisibleLogicalRange(range??{from:Math.max(0,bars.length-120),to:bars.length+6});
+  const theme=new MutationObserver(()=>{const border=css('--border','#1c405c'),up=css('--green','#45d6a1'),down=css('--red','#ff7888');chart.applyOptions({layout:{textColor:css('--muted','#a0b9cf')},grid:{vertLines:{color:border},horzLines:{color:border}},rightPriceScale:{borderColor:border},timeScale:{borderColor:border}});candles.applyOptions({upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down});});theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  return()=>{saved.current={bars,range:chart.timeScale().getVisibleLogicalRange()};theme.disconnect();chart.remove();};
  },[bars,overlays,levels,toggles,height]);
  return <div ref={ref} className="stratchart" style={{height}} role="img" aria-label="Candlestick chart with strategy overlays"/>;
 }

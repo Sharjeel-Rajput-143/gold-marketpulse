@@ -1,0 +1,7 @@
+# Gold outlook
+
+Open /gold-outlook. Uses completed M15, H1 and H4 strategy candles, existing calendar and headline feeds, and a fresh timestamped XAU/USD spot reference. PAXG candles remain proxies and must not be used as broker execution levels. The outlook is descriptive, not calibrated. It requires M15/H1 agreement for a directional bias, flags H4 disagreement, and gates observed breakout status near news or incomplete calendar coverage. The latest 20 prior M15 candles are used for range context; the last completed candle is excluded from that range. Daily FRED dollar and real yield observations are contextual only. Set the existing FRED_API_KEY server variable to enable them and the FRED calendar. The broad dollar index is not DXY. The 30/15-minute news windows, 7-day macro cutoff, 3-minute spot freshness cutoff and macro thresholds (0.1% dollar, 2bp real yield) are explicitly heuristic; they have not been optimized or backtested.
+
+Research: https://www.gold.org/goldhub/tools/gold-return-attribution-model · https://fred.stlouisfed.org/series/DTWEXBGS · https://fred.stlouisfed.org/series/DFII10 · https://fred.stlouisfed.org/docs/api/fred/series_observations.html
+
+Run npm ci, npm test and npm run build before deployment. Validate provider availability, release-time handling, stale data and browser navigation. Independent background collection and historical outcome calibration are future work.

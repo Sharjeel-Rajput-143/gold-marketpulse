@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {load} from './helpers.mjs';
+const {parseTradingEconomics,numeric,assess,conflicting,spotSample,retainSamples,reactions}=await load('release-intelligence');
+const t=Date.parse('2026-12-04T15:00:00Z'),now=t+3600_000;
+const row={CalendarId:'100',Event:'CPI YoY',Country:'United States',Date:'2026-12-04T15:00:00',DateSpan:0,Importance:3,Actual:'3.1%',Forecast:'2.8%',Previous:'2.9%',Revised:'2.7%'};
+const e=parseTradingEconomics([row])[0];
+const source='Gold API XAU/USD spot';
+test('provider normalization preserves simultaneous indicators and explicit UTC',()=>{const result=parseTradingEconomics([row,{...row,CalendarId:'101',Event:'Core CPI YoY'},{...row,Country:'Canada',CalendarId:'102'}]);assert.equal(result.length,2);assert.equal(result[0].time,'2026-12-04T15:00:00.000Z');assert.equal(result[0].priorBeforeRevision,'2.7%');assert.equal(result[0].exact,true);});
+test('numeric values normalize thousands and reject malformed inputs',()=>{assert.deepEqual(numeric('223K'),{value:223000,unit:'number'});assert.equal(numeric('1,200').value,1200);assert.equal(numeric('4.25–4.50%'),null);assert.equal(numeric(''),null);assert.equal(numeric('1,2'),null);});
+test('hotter CPI and higher unemployment have opposite theoretical effects',()=>{assert.equal(assess(e,now).bias,'BEARISH');const u={...e,id:'te:101',title:'Unemployment Rate',actual:'4.2%',forecast:'4.0%'};assert.equal(assess(u,now).bias,'BULLISH');assert.equal(conflicting(e,[e,u],now),true);});
+test('missing, stale, estimated, future and mixed-unit releases remain unknown',()=>{for(const x of [{...e,actual:null},{...e,stale:true},{...e,exact:false},{...e,forecast:'3K'},{...e,title:'Fed speech'},{...e,time:new Date(now+1).toISOString()}])assert.equal(assess(x,now).bias,'UNKNOWN');});
+test('no fabricated spot sample; reject fallback, old and future timestamps',()=>{const q={price:3750,source,providerAt:new Date(t).toISOString()};assert.equal(spotSample(q,t)?.price,3750);assert.equal(spotSample({...q,source:'Binance PAXG/USDT (gold token)'},t),null);assert.equal(spotSample(q,t+90001),null);assert.equal(spotSample(q,t-1),null);assert.equal(spotSample({...q,providerAt:null},t),null);});
+test('reaction requires true pre-release baseline and target-window sample',()=>{const samples=[{at:t-1000,price:3750,source},{at:t+60000,price:3748,source},{at:t+300000,price:3753,source}];const result=reactions(e,samples,'BEARISH',now);assert.equal(result[0].change,-2);assert.equal(result[0].match,'matched');assert.equal(result[1].match,'contradicted');assert.equal(result[2].status,'unavailable');assert.equal(reactions(e,samples.slice(1),'BEARISH',now)[0].status,'unavailable');assert.equal(reactions(e,samples,'UNKNOWN',now)[0].match,'inconclusive');assert.equal(reactions(e,samples,'BEARISH',t+1000)[0].status,'pending');});
+test('deduplicates samples and excludes future or expired data',()=>{const q={at:t,price:3750,source};assert.equal(retainSamples([q,{...q,at:t-8*86400000},{...q,at:now+1}],q,now).length,1);});

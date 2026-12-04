@@ -1,8 +1,10 @@
+import {requireMember} from '../../../../lib/membership';
 import {findOrder,publicView} from '../../../../lib/scripts/orders';
 import {clientKey,fail,jsonBody,noStore,publicLimit,rateLimit} from '../../../../lib/security/guard';
 export const runtime='nodejs';
 /** Public: a customer checks their order with the order ID and access code (POST, so the code never appears in a URL or a log). */
 export async function POST(req:Request){
+ const membership=await requireMember(req);if(membership)return membership;
  const limited=publicLimit(req);if(limited)return limited;
  try{
   const b=await jsonBody(req,2_000) as {id?:unknown;code?:unknown},o=await findOrder(b?.id,b?.code);

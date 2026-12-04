@@ -117,7 +117,7 @@ export async function runStrategies(asset:Asset,tf:TF){
   return {id:def.id,name:def.name,category:def.category,family:def.family,platform:def.platform,assets:def.assets,verification:def.verification,sourceNote:def.sourceNote,rules:def.rules,version:e.version,consensus:def.consensus,runnable,enabled:e.enabled,
    supportedTfs:def.timeframes,defaultTf:def.defaultTf,htfNeeded:def.htfNeeded,params:e.params,bounds:def.bounds,supportsSelectedTf:supports,result,sources:def.sources??[],needsVolume:!!def.needsVolume,
    lastCandle:done[tf]?.length?done[tf]![done[tf]!.length-1].timestamp:null,
-   dataNote:def.platform==='MarketPulse'&&asset==='GOLD'&&(tf==='M1'||tf==='M3')?`Gold candles are ${INSTRUMENT.GOLD.label}, not XAU/USD spot or an Exness CFD. Thin 1–3 minute token trading can produce noisy signals.`:null,
+   dataNote:def.platform==='MarketPulse'&&asset==='GOLD'&&(tf==='M1'||tf==='M2'||tf==='M3')?`Gold candles are ${INSTRUMENT.GOLD.label}, not XAU/USD spot or an Exness CFD. Thin 1–3 minute token trading can produce noisy signals.`:null,
    news:def.platform==='MarketPulse'&&supports?newsWindow(events,now,tf):null,
    signal:result?toSignal(def,result,{asset,tf,version:e.version,params:e.params,price,regime:regimes[tf]?.regime??'Insufficient data',source,freshness:fresh[tf]?.label??'no data',risk,now}):null,
    byTf,paper:stats(mine.filter(s=>s.tf===tf)),recentPaper:mine.filter(s=>s.tf===tf).slice(0,8)};

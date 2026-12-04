@@ -3,7 +3,7 @@ import {ALL_TF,TF_MS,type Bar,type TF} from './types';
 import {aggregate,MONDAY_ANCHOR} from './aggregate';
 import {referenceBasis,type Basis} from '../prices';
 
-const BINANCE:Record<TF,string>={M1:'1m',M3:'3m',M5:'5m',M15:'15m',M30:'30m',H1:'1h',H4:'4h',D1:'1d',W1:'1w'};
+const BINANCE:Partial<Record<TF,string>>={M1:'1m',M3:'3m',M5:'5m',M15:'15m',M30:'30m',H1:'1h',H4:'4h',D1:'1d',W1:'1w'};
 /** Kraken has no 3-minute candles, so M3 is BUILT from completed M1 candles when Binance is unavailable (see aggregate.ts). */
 const KRAKEN:Partial<Record<TF,number>>={M1:1,M5:5,M15:15,M30:30,H1:60,H4:240,D1:1440,W1:10080};
 export const INSTRUMENT:Record<Asset,{binance:string;kraken:string;label:string;krakenLabel:string;note:string;symbol:'BTCUSD'|'XAUUSD'}>={
@@ -33,6 +33,13 @@ export type CandleSet={asset:Asset;tf:TF;bars:Bar[];source:string;fetchedAt:numb
 async function json(url:string){const r=await fetch(url,{signal:AbortSignal.timeout(8000),cache:'no-store'});if(!r.ok)throw Error(`HTTP ${r.status}`);return r.json();}
 async function load(asset:Asset,tf:TF):Promise<CandleSet>{
  const ins=INSTRUMENT[asset],limit=tf==='M1'?1000:500,errors:string[]=[];
+ // Neither provider has native M2. Use the shared native M1 cache; never request a fictitious interval.
+ if(tf==='M2'){
+  const base=await getRaw(asset,'M1'),now=Date.now();
+  const bars=aggregate(base.bars.filter(b=>b.timestamp+TF_MS.M1<=now),'M1','M2').slice(-limit);
+  if(!bars.length)throw Error('No complete two-minute candles');
+  return {...base,tf,bars,source:base.source+', M2 aggregated from M1'};
+ }
  try{
   const bars=parseBinance(await json(`https://data-api.binance.vision/api/v3/klines?symbol=${ins.binance}&interval=${BINANCE[tf]}&limit=${limit}`));
   return {asset,tf,bars,source:ins.label,fetchedAt:Date.now(),note:ins.note,volume:'actual',needsBasis:true};
@@ -55,7 +62,7 @@ async function load(asset:Asset,tf:TF):Promise<CandleSet>{
  }
  throw Error(errors.join('; '));
 }
-const TTL:Record<TF,number>={M1:15_000,M3:25_000,M5:30_000,M15:60_000,M30:90_000,H1:120_000,H4:300_000,D1:600_000,W1:1_800_000};
+const TTL:Record<TF,number>={M1:15_000,M2:15_000,M3:25_000,M5:30_000,M15:60_000,M30:90_000,H1:120_000,H4:300_000,D1:600_000,W1:1_800_000};
 const cache=new Map<string,CandleSet>(),pending=new Map<string,Promise<CandleSet>>();
 /** Raw candle cache (exactly as the exchange sent them). */
 function getRaw(asset:Asset,tf:TF):Promise<CandleSet>{
@@ -103,6 +110,6 @@ export async function getAll(asset:Asset,tfs:TF[]=ALL_TF){
 export function freshness(bars:Bar[],tf:TF,now=Date.now()):{stale:boolean;ageMs:number|null;label:string}{
  const c=completed(bars),l=c[c.length-1];
  if(!l)return {stale:true,ageMs:null,label:'no completed candles'};
- const age=now-(l.timestamp+TF_MS[tf]),stale=age>2*TF_MS[tf]+120_000;
+ const age=now-(l.timestamp+TF_MS[tf]),stale=age<0||age>2*TF_MS[tf]+120_000;
  return {stale,ageMs:age,label:stale?`stale: last completed candle closed ${Math.round(age/60000)} min ago`:'fresh'};
 }

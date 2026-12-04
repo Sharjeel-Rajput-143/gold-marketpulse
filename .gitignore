@@ -16,4 +16,7 @@ data/prediction-results.json
 data/strategies-*.json
 data/script-orders.json
 data/script-settings.json
+data/release-spot-samples.json
 *.tsbuildinfo
+
+/data/gold-direction-history.json

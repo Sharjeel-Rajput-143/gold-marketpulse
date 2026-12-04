@@ -24,3 +24,14 @@ test('freshness flags old data and missing data',()=>{
 test('instrument labels never pretend PAXG is XAU spot or BTCUSDT is BTCUSD',()=>{
  assert.match(D.INSTRUMENT.GOLD.note,/NOT XAU\/USD/);assert.match(D.INSTRUMENT.BTC.note,/USDT/);assert.equal(D.INSTRUMENT.GOLD.symbol,'XAUUSD');
 });
+
+const {aggregate}=await load('strategies/aggregate');
+test('M2 uses two completed epoch-aligned M1 bars, preserving OHLCV',()=>{
+ const t=Date.parse('2026-12-01T10:00:00Z');
+ const a={timestamp:t,open:10,high:13,low:9,close:12,volume:7,closed:true};
+ const b={timestamp:t+60000,open:12,high:15,low:11,close:14,volume:5,closed:true};
+ assert.deepEqual(aggregate([a,b],'M1','M2'),[{timestamp:t,open:10,high:15,low:9,close:14,volume:12,closed:true}]);
+ assert.deepEqual(aggregate([a,{...b,closed:false}],'M1','M2'),[]);
+ assert.deepEqual(aggregate([a,{...b,timestamp:t+120000}],'M1','M2'),[]);
+ assert.deepEqual(aggregate([a,b,b],'M1','M2'),[]);
+});

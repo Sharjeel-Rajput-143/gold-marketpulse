@@ -110,7 +110,8 @@ export function parseFredReleaseDates(json:unknown,now=Date.now()):Event[]{
 
 // --- merging ---------------------------------------------------------------------------------------------------
 const RANK:Record<Verification,number>={'manual-verified':0,'official-api':1,'official-page':2,'unverified':3};
-const key=(e:Event)=>`${e.type==='OTHER'?e.title.toLowerCase().replace(/\W+/g,' ').trim():e.type}|${e.timePrecision==='date'?e.time.slice(0,10):etDay(Date.parse(e.time))}`;
+// Country/currency are part of identity: US and Japanese releases cannot collapse together.
+const key=(e:Event)=>`${e.country}|${e.currency}|${e.type==='OTHER'?e.title.toLowerCase().replace(/\W+/g,' ').trim():e.type}|${e.timePrecision==='date'?e.time.slice(0,10):e.country==='US'?etDay(Date.parse(e.time)):new Date(Date.parse(e.time)+9*3600_000).toISOString().slice(0,10)}`;
 
 /** Merges events from several providers, removing duplicates. Higher-verification records win; missing values are filled from the others. */
 export function mergeEvents(groups:{events:Event[];stale:boolean}[],now=Date.now()):Event[]{

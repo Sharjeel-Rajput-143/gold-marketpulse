@@ -1,4 +1,6 @@
 'use client';
+import LoadingSkeleton from '../loading-skeleton';
+import SiteSidebar from '../site-sidebar';
 import {useCallback,useEffect,useState} from 'react';
 import ThemeToggle from '../theme-toggle';
 import {SCRIPT_META as SCRIPTS} from '../../lib/scripts/meta';
@@ -80,30 +82,24 @@ export default function Scripts(){
  const price=info?.priceUsd??10,total=picks.length*price;
  const tag=(x:string)=>order?.granted.includes(x)&&order.status==='approved'?'✓ ':order?.items.includes(x)?'⏳ ':'🔒 ';
 
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
-  <nav>{[['Overview','overview'],['Markets & signals','markets'],['News','news'],['Calendar','calendar'],['Alerts','alerts']].map(([t,k])=><a key={k} href={'/#'+k}>{t}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts" className="active">Chart scripts</a><a href="/admin/strategies">Strategy admin ↗</a></nav>
-  <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Hypothetical levels only<br/>No trading execution</div></aside>
+ return <div className="shell"><SiteSidebar/>
  <main>
-  <header><div><small>CHART SCRIPTS · PAID ACCESS</small><h1>TradingView &amp; Exness scripts</h1><p>Locked by default. Request the scripts you want, pay the admin {usd(price)} per script, and once the admin approves you can copy each one: a separate button for TradingView Pine Script and another for the Exness Terminal (Indie).</p></div><div className="actions"><ThemeToggle/></div></header>
-  <article><h2>How it works</h2><ol className="list">
-   <li><b>Choose</b> the scripts you want below and send a request. Each script costs <b>{usd(price)}</b>.</li>
-   <li><b>Save your access code.</b> It is shown once, right after you send the request. It is your key: without it nobody can open your order.</li>
-   <li><b>Pay the admin</b> using the payment instructions shown after you send the request. Payments are confirmed by the admin by hand; this site does not take card or online payments.</li>
-   <li><b>Copy</b> your scripts once the admin has confirmed payment and approved the request. Come back to this page: it remembers your order on this device, or enter your order ID and code.</li></ol></article>
-  <article className="notice"><strong>Read this first.</strong> These scripts were generated from the MarketPulse strategy rules, but they are separate implementations and <b>have not been compiled or run</b> on TradingView or the Exness Terminal by this project. Treat them as starting points: if the platform reports an error, fix or ask the admin before relying on one. They draw hypothetical levels and never place orders. They have no news filter, no paper-trading record, and use a simulated cost, not your Exness spread. Nothing here is shown to be profitable, and a paid script is not a promise of results.</article>
+  <header><div><small>CHART SCRIPTS · PAID ACCESS</small><h1>TradingView &amp; Exness scripts</h1><p>TradingView & Exness · {usd(price)} per script · Admin approval</p></div><div className="actions"><ThemeToggle/></div></header>
+  <article><h2>Get a script</h2><div className="step-grid"><div><b>1 · Request</b><small>Choose scripts and save your access code.</small></div><div><b>2 · Pay</b><small>Follow manual payment instructions.</small></div><div><b>3 · Copy</b><small>Unlock after admin approval.</small></div></div><a className="text-link" href="#request">Request or check an order ↗</a></article>
+  <article className="notice"><strong>Untested scripts</strong><p>Not compiled on TradingView or Exness. No news filter, automatic orders or verified profitability.</p></article>
 
-  {created&&<article className="notice"><h2>Request sent: save your access code now</h2>
+  {created&&<article className="notice"><h2>Request sent · Save access code</h2>
    <p>Order <b>{created.id}</b> · {created.items.length} script{created.items.length===1?'':'s'} · <b>{usd(created.amountUsd)}</b> to pay. This code is shown <b>once</b>. It is also saved in this browser, but write it down: if you clear your browser data you will need it.</p>
    <CopyField label="Copy order ID" value={created.id}/><CopyField label="Copy access code" value={created.code}/>
    <h3>Payment</h3><p style={{whiteSpace:'pre-wrap'}}>{created.paymentInstructions}</p>
    <p className="muted">After you pay, the admin confirms and approves. Quote your order ID when you pay.</p>
-   {!created.persistent&&<p className="warning">This site is running without permanent storage, so a restart can erase open requests. Keep your payment proof and message the admin if your order is missing.</p>}
+   {!created.persistent&&<p className="warning">Storage is temporary. Save your access code and payment proof.</p>}
    <p><button onClick={()=>setCreated(null)}>I have saved my code</button></p></article>}
 
   {order&&<article><div className="sectionhead"><div><h2>Your order {order.id}</h2><p><span className={'pill '+order.status}>{STATUS[order.status]}</span> · {order.items.length} script{order.items.length===1?'':'s'} · {usd(order.amountUsd)} · {order.paid?'payment confirmed':'payment not confirmed yet'}</p></div>
     <div className="rowbtns"><button onClick={()=>creds&&check(creds)}>Refresh status</button><button onClick={forget}>Forget on this device</button></div></div>
    {order.adminNote&&<p><b>Message from the admin:</b> {order.adminNote}</p>}
-   {order.status==='pending'&&<p className="muted">Pay the admin as instructed. When payment is confirmed and the request is approved, the copy buttons appear below. Press “Refresh status” to check.</p>}
+   {order.status==='pending'&&<p className="muted">Pay as instructed, then refresh status after approval.</p>}
    <ul className="list">{order.items.map(x=><li key={x}>{SCRIPTS.find(m=>m.id===x)?.name??x}: {order.granted.includes(x)&&order.status==='approved'?'released':order.status==='pending'?'waiting':'locked'}</li>)}</ul></article>}
 
   <div className="selectors"><div><small>STRATEGY {order?'· ✓ released  ⏳ requested  🔒 locked':'· 🔒 locked'}</small><div className="chiprow" role="tablist" aria-label="Strategy">{SCRIPTS.map(x=><button key={x.id} role="tab" aria-selected={x.id===id} className={x.id===id?'active':''} onClick={()=>setId(x.id)}>{tag(x.id)}{x.id.toUpperCase()}</button>)}</div></div></div>
@@ -114,9 +110,9 @@ export default function Scripts(){
     steps={['Open a chart on TradingView and set the timeframe shown above.','Open the Pine Editor (bottom panel), clear it, paste the code, then press “Add to chart”.','Create alerts from the indicator’s alert conditions (Alert → Condition → this indicator).']}/>
    <CodePanel title="Exness Terminal · Indie" subtitle="Paste into the Indicators editor." code={src[id].indie} button="Copy Exness Indie script" file={`${s.id}.py`}
     steps={['Open the Exness Terminal chart and set the timeframe shown above.','Indicators → Create indicator, replace the template with the code, then save and add it to the chart.','Indie has no alert-condition keyword: create alerts on the Buy / Sell marker plots in the terminal if it offers them.']}/>
-  </section>:<article><p className="muted">{srcErr?<span className="warning">{srcErr}</span>:'Loading your script…'}</p></article>)
-  :<article className="lockcard"><div className="lockicon" aria-hidden>🔒</div><div><h2>This script is locked</h2>
-    <p>{order&&order.items.includes(id)?order.status==='pending'?'Your request is waiting for payment confirmation and admin approval.':'This script is not released on your order.':`Request access to unlock the TradingView and Exness copy buttons for ${s.id.toUpperCase()}. Price: ${usd(price)}.`}</p>
+  </section>:<article>{srcErr?<p className="warning">{srcErr}</p>:<LoadingSkeleton kind="code" label="Loading your script"/>}</article>)
+  :<article className="lockcard"><div className="lockicon" aria-hidden>🔒</div><div><h2>Locked script</h2>
+    <p>{order&&order.items.includes(id)?order.status==='pending'?'Awaiting payment confirmation and approval.':'This script is not released on your order.':`Request access to unlock the TradingView and Exness copy buttons for ${s.id.toUpperCase()}. Price: ${usd(price)}.`}</p>
     {!(order&&order.items.includes(id))&&<p><button onClick={()=>{setPicks(p=>p.includes(id)?p:[...p,id]);document.getElementById('request')?.scrollIntoView({behavior:'smooth'});}}>Add {s.id.toUpperCase()} to my request</button></p>}</div></article>}
 
   <section className="two stretch" id="request">
@@ -127,9 +123,9 @@ export default function Scripts(){
      <label>Note for the admin (optional)<textarea value={note} maxLength={500} rows={3} onChange={e=>setNote(e.target.value)} placeholder="Anything the admin should know"/></label></div>
     <p><b>Total: {usd(total)}</b> for {picks.length} script{picks.length===1?'':'s'}</p>
     {errReq&&<p className="warning" role="alert">{errReq}</p>}
-    <p><button className="copybtn" disabled={busy==='order'||!picks.length} onClick={submit}>{busy==='order'?'Sending…':'Send request to the admin'}</button></p>
-    <p className="muted">Your name and contact are seen only by the admin, who uses them to arrange payment.</p></article>
-   <article><h2>Already requested?</h2><p>Enter your order ID and access code to check the status or unlock your scripts on this device.</p>
+    <p><button className="copybtn" disabled={busy==='order'||!picks.length} onClick={submit}>{busy==='order'?'Sending…':'Send request'}</button></p>
+    <p className="muted">Contact details are shared with the admin for payment.</p></article>
+   <article><h2>Already requested?</h2><p>Enter order ID and access code.</p>
     <div className="formgrid"><label>Order ID<input value={oid} onChange={e=>setOid(e.target.value)} placeholder="SO-XXXXXXXX" autoComplete="off" spellCheck={false}/></label>
      <label>Access code<input value={ocode} onChange={e=>setOcode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false}/></label></div>
     {errCheck&&<p className="warning" role="alert">{errCheck}</p>}
@@ -137,13 +133,13 @@ export default function Scripts(){
     {info&&<><h3>Payment</h3><p style={{whiteSpace:'pre-wrap'}}>{info.paymentInstructions}</p></>}</article>
   </section>
 
-  <article><h2>Where these scripts differ from the website</h2><ul className="list">
+  <article><details className="fold-inner"><summary>Script limitations &amp; differences</summary><ul className="list">
    <li>The website blocks setups around high-impact news. The scripts cannot read the calendar, so stay out of the market around releases yourself.</li>
    <li>Signals fire only on completed candles; higher-timeframe values use the previous completed candle, so they do not repaint.</li>
    <li>The “room to the next swing” filter uses the most recent confirmed swing, a simplification of the website’s nearest-swing search.</li>
    <li>Indie has no triangle or arrow shapes, so signals are text labels. Higher-timeframe data uses Indie’s <code>calc_on</code>; timeframe strings such as <code>'5m'</code>, <code>'1h'</code> and <code>'1D'</code> follow the Indie documentation.</li>
    <li>Not included as scripts yet: VWAP reclaim, liquidity sweep, opening-range breakout and 30-week stage analysis.</li>
-  </ul></article>
+  </ul></details></article>
   <footer>Experimental technical analysis for decision support, not investment advice. Test any script on a demo account first.</footer>
  </main></div>;
 }
