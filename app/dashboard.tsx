@@ -1,5 +1,7 @@
 'use client';
 import LoadingSkeleton from './loading-skeleton';
+import {OverviewHero,OverviewLiveChart} from './overview-hero';
+import TraderDiscovery from './trader-discovery';
 import EventReleaseClock from './event-release-clock';
 import {eventDayEnd,eventSortTime,releaseValue} from '../lib/event-clock';
 import AlertsFeed from './alerts-feed';
@@ -270,7 +272,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
  return <div className="shell"><SiteSidebar alertCount={alerts.length}/>
  <main id="overview">
-  <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>{{overview:'Prices, trends and the next market event.',markets:'Compare trend and momentum by timeframe.',news:'Market-moving headlines for gold and Bitcoin.',calendar:'Release times, forecasts and actuals.',alerts:'Market changes and upcoming-event reminders.'}[tab]}</p></div>
+  <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>{{overview:'Your live market and strategy workspace.',markets:'Compare trend and momentum by timeframe.',news:'Market-moving headlines for gold and Bitcoin.',calendar:'Release times, forecasts and actuals.',alerts:'Market changes and upcoming-event reminders.'}[tab]}</p></div>
    <div className="actions icon-toolbar" role="group" aria-label="Dashboard controls"><ThemeToggle/>
     <button type="button" className="icon-control" onClick={toggleSound} aria-pressed={sound} aria-label={sound?'Mute alert sounds':'Enable alert sounds'} title={sound?'Mute alert sounds':'Enable alert sounds'}><ToolbarIcon name={sound?'volume':'mute'}/></button>
     {notif!=='unsupported'&&<button type="button" className="icon-control" onClick={enableNotifications} disabled={notif==='denied'||notif==='granted'} aria-label={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} title={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} data-active={notif==='granted'}><ToolbarIcon name={notif==='granted'?'bell':'bell-off'}/></button>}
@@ -280,6 +282,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
 
 
   {tab==='overview'&&<>
+   <OverviewHero data={data} tech={tech} now={now} alertCount={alerts.length} error={error}/>
    <div className="start-grid" aria-label="Explore market intelligence"><Link className="start-tile" href="/gold-outlook"><strong>Gold outlook <span aria-hidden>↗</span></strong><small>Direction · Confirmation · Accuracy</small></Link><Link className="start-tile" href="/calendar"><strong>Next economic news <span aria-hidden>↗</span></strong><small>Countdown · Release values</small></Link><Link className="start-tile" href="/sessions/asian"><strong>Asian session <span aria-hidden>↗</span></strong><small>Opening range · Key levels</small></Link><Link className="start-tile" href="/sessions/new-york"><strong>New York session <span aria-hidden>↗</span></strong><small>US news · Session levels</small></Link></div>
    <section className="two">{(['BTC','GOLD'] as const).map(asset=>{
     const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset),chart=techFor(asset,'15m');
@@ -288,8 +291,10 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
      <PriceTag live={live?.prices[asset]} fallback={q} failed={priceError||!!live?.errors[asset]}/>
      {chart&&isOk(chart)?<PriceChart values={chart.closes} label={'15m closes · '+(asset==='GOLD'?'Gold proxy':'BTC reference')+(chart.notes.some(n=>n.toLowerCase().includes('stale'))?' · Stale':'')}/>:<>{!tech&&!techError?<LoadingSkeleton kind="chart" label="Loading price history"/>:<div className="terminal-chart-empty">Chart unavailable</div>}</>}
      <div className="matrix" aria-label="Technical signal by timeframe (click for details)" title="Click a timeframe for full analysis">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')} onClick={()=>{setTf(t);setTab('markets');}}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
-     <p className={cls(s?.direction)}>Headline signal: {s?.direction??'WAITING'} · {s?.strength??0}/100 <span className="muted">({s?.itemsUsed??0} stories)</span></p>
+     <div className="ov-news-bias"><span>Headline bias</span>{s?<><strong className={cls(s.direction)}>{s.direction} · {s.strength}%</strong><small>{s.itemsUsed} stories · Score, not probability</small></>:<small>{error?'Unavailable':'Collecting news'}</small>}</div>
     </article>;})}</section>
+   <OverviewLiveChart/>
+   <TraderDiscovery/>
    {!data&&!tech&&!error&&!techError?<article><h2>Trend summary</h2><LoadingSkeleton kind="lines"/></article>:<Glance data={data} tech={tech} now={now}/>}
    {!data?<article><h2>Next events</h2>{error?<p>Calendar unavailable</p>:<LoadingSkeleton kind="table" count={3} label="Loading upcoming events"/>}</article>:<CalendarTable compact events={data.events} onMore={()=>setTab('calendar')}/>}
    {topLatest(3)}

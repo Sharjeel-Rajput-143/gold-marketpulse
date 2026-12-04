@@ -1,0 +1,17 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {TRADER_PROFILES,profileLink,type TraderProfile} from '../lib/trader-profiles';
+function MethodGraphic({p}:{p:TraderProfile}){
+ const id=p.id;
+ return <svg className="td-graphic" viewBox="0 0 280 120" aria-hidden="true"><defs><linearGradient id={'td-'+id} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#123e64"/><stop offset="1" stopColor="#061321"/></linearGradient></defs><rect width="280" height="120" fill={'url(#td-'+id+')'}/>{[25,50,75,100].map(y=><path key={y} d={'M0 '+y+' H280'} stroke="#31526a" strokeOpacity=".5" strokeDasharray="3 5"/>)}{p.id==='john-bollinger'?<><path d="M5 51 Q45 30 85 46 T160 34 T275 18 M5 95 Q45 80 85 88 T160 76 T275 65" stroke="#62bbff" strokeWidth="2" fill="none"/><path d="M5 72 Q45 57 85 66 T160 55 T275 40" stroke="#8ce8ff" strokeWidth="1.5" strokeDasharray="5 5" fill="none"/></>:p.id==='richard-donchian'?<><path d="M4 31H86V24H160V14H276M4 92H86V84H160V75H276" stroke="#62bbff" strokeWidth="2" fill="none"/><path d="m4 79 32-18 31 8 26-20 35 8 34-27 40 7 30-21 44 4" stroke="#45d6a1" strokeWidth="2" fill="none"/></>:<>{Array.from({length:16},(_,i)=>{const x=11+i*17,y=89-i*3+(i%3===0?10:0),up=i%3!==0;return <g key={i} opacity=".75"><path d={'M'+x+' '+(y-12)+'V'+(y+13)} stroke={up?'#45d6a1':'#ff7888'}/><rect x={x-4} y={y-6} width="8" height="12" rx="1" fill={up?'#45d6a1':'#ff7888'}/></g>})}<path d="M5 92Q75 75 140 68T275 28" stroke="#62bbff" strokeWidth="2" fill="none"/></>}</svg>;
+}
+export default function TraderDiscovery(){
+ const [region,setRegion]=useState<'All'|'India'|'Worldwide'>('All');
+ const profiles=TRADER_PROFILES.filter(p=>region==='All'||p.region===region);
+ return <section className="td-section" aria-label="Trading methodology discovery">
+ <div className="td-head"><div><small className="ov-kicker">STRATEGY DISCOVERY</small><h2>Learn from recognized market methods</h2><p>Indian and international trading perspectives, with related BlueShark research setups.</p></div><Link className="text-link" href="/strategies">Explore all strategies ↗</Link></div>
+ <div className="td-tabs" role="group" aria-label="Trader region">{(['All','India','Worldwide'] as const).map(r=><button type="button" aria-pressed={region===r} key={r} onClick={()=>setRegion(r)}>{r==='All'?'All profiles':r}</button>)}</div>
+ <div className="td-grid">{profiles.map(p=><article key={p.id} className="td-card"><div className="td-visual"><MethodGraphic p={p}/>{p.portrait?<img className="td-avatar" src={p.portrait.path} alt={p.name}/>:<span className="td-avatar" aria-hidden="true">{p.initials}</span>}<span className="td-country">{p.country}</span></div><div className="td-body"><h3>{p.name}</h3><small>{p.role}</small><p>{p.description}</p><span className="td-method">{p.method}</span><div className="td-setup"><small>{p.kind==='named indicator'?'Uses a public indicator':'Related BlueShark setup'}</small><strong>{p.setup}</strong><small>GOLD · {p.tf} · Experimental</small></div><Link className="td-action" href={profileLink(p)}>View setup &amp; signals ↗</Link><a className="td-source" href={p.source} target="_blank" rel="noreferrer">{p.sourceLabel} ↗</a>{p.portrait&&<small><a href={p.portrait.licenseUrl} target="_blank" rel="noreferrer">{p.portrait.credit}</a></small>}</div></article>)}</div>
+ <p className="td-note">Independent BlueShark rules, not these individuals' private strategies, trade calls, endorsements or partnerships. No verified performance ranking. Profile graphics represent methods, not portraits.</p></section>;
+}
