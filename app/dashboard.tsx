@@ -1,5 +1,7 @@
 'use client';
 import LoadingSkeleton from './loading-skeleton';
+import EventReleaseClock from './event-release-clock';
+import {eventDayEnd,eventSortTime,releaseValue} from '../lib/event-clock';
 import AlertsFeed from './alerts-feed';
 import {validAlert,type SavedAlert} from '../lib/alert-view';
 import SiteSidebar from './site-sidebar';
@@ -47,19 +49,14 @@ function Headlines({items,now,empty}:{items:News[];now:number;empty:string}){
  if(!items.length)return empty==='Loading…'?<Skeleton lines={3}/>:<p>{empty}</p>;
  return <>{items.map(n=><div className="item" key={n.id}><small>{now-Date.parse(n.publishedAt)<3600000&&<span className="newdot" title="Published in the last hour"/>}{n.asset==='BOTH'?'BTC · GOLD':n.asset} · {n.source} · {ago(n.publishedAt,now)} · <span className={'imp '+n.impact}>{n.impact}</span></small><a href={n.url} target="_blank" rel="noreferrer">{n.title} ↗</a></div>)}</>;
 }
-function EventCountdown({e,t}:{e:Event;t:number}){
- if(e.status==='postponed'||e.status==='cancelled')return <span className="down">{e.status.toUpperCase()}</span>;
- if(e.status==='released'||(e.timePrecision==='datetime'&&Date.parse(e.time)<=t))return <span className="muted">Released</span>;
- if(e.timePrecision==='date'){const d=Math.ceil((Date.parse(e.time)-t)/86400000);return <span className="muted">{d<=0?'Today':`In ${d} day${d===1?'':'s'}`}<small>time not published</small></span>;}
- return <strong className="countdown">{dhms(Date.parse(e.time)-t)}</strong>;
-}
+function EventCountdown({e,t}:{e:Event;t:number}){return <EventReleaseClock event={e} now={t}/>;}
 const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News'],['calendar','Calendar','Economic calendar'],['alerts','Alerts','Alerts']];
 const EVENT_LIMIT=8;
 /** One shared 1-second timer drives every countdown in the table, so only this component re-renders each second. */
 function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:boolean;onMore?:()=>void}){
  const [t,setT]=useState(Date.now()),[impact,setImpact]=useState('ALL'),[past,setPast]=useState(false),[limit,setLimit]=useState(compact?4:EVENT_LIMIT);
  useEffect(()=>{const i=setInterval(()=>setT(Date.now()),1000);return()=>clearInterval(i);},[]);
- const rows=useMemo(()=>events.filter(e=>(past||e.status==='postponed'||e.status==='cancelled'||(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t))&&(impact==='ALL'||e.impact===impact)),[events,impact,past,t>>>12]);
+ const rows=useMemo(()=>events.filter(e=>(past||e.status==='postponed'||e.status==='cancelled'||eventDayEnd(e)>t)&&(impact==='ALL'||e.impact===impact)).sort((a,b)=>eventSortTime(a)-eventSortTime(b)),[events,impact,past,t]);
  const nextId=rows.find(e=>e.status==='upcoming')?.id;
  return <article id="calendar">
   <div className="sectionhead"><div><h2>{compact?'Next events':'Economic calendar'}</h2>{!compact&&<p>Official calendars · PKT</p>}</div>
@@ -67,12 +64,12 @@ function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:bo
     <label className="check"><input type="checkbox" checked={past} onChange={e=>setPast(e.target.checked)}/> Show released</label></div>}</div>
   <div className="tablewrap"><table className="caltable stack"><thead><tr><th>Date &amp; time (PKT)</th><th>Countdown</th><th>Event</th><th>Impact</th>{!compact&&<><th>Previous</th><th>Forecast</th><th>Actual</th></>}</tr></thead>
    <tbody>{rows.slice(0,limit).map(e=><tr key={e.id} className={e.id===nextId?'next':e.status==='released'?'done':''}>
-    <td className="nowrap" data-label="When (PKT)">{dayBadge(e,t)}{e.timePrecision==='date'?<>{new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'})}<small>time not published</small></>:<>{new Date(e.time).toLocaleDateString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'medium'})}<small>{new Date(e.time).toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi',timeStyle:'short'})}</small></>}</td>
+    <td className="nowrap" data-label="When (PKT)">{dayBadge(e,t)}{e.timePrecision==='date'?<>{new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'})}<small>Release time TBA · {e.timezone||'UTC'}</small></>:<>{new Date(e.time).toLocaleDateString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'medium'})}<small>{new Date(e.time).toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi',timeStyle:'short'})}</small></>}</td>
     <td className="nowrap" data-label="Countdown">{e.id===nextId&&<span className="badge next">NEXT</span>}<EventCountdown e={e} t={t}/></td>
     <td className="headline" data-label=""><a href={e.url||'#'} target="_blank" rel="noreferrer">{e.title}{e.url?' ↗':''}</a>{!compact&&EVENT_WHY[e.type]&&<details className="inline-details"><summary>Why it matters</summary><p>{EVENT_WHY[e.type]}</p></details>}
      <div className="badges"><span className="muted">{e.type.replace('_',' ')}</span><span className={'badge '+(e.verification==='unverified'?'':'both')}>{e.verification.replace('-',' ')}</span>{e.stale&&<span className="badge stale" title="Provider failed or has not refreshed recently; showing the last collected data.">STALE</span>}</div></td>
     <td data-label="Impact"><span className={'imp '+e.impact}>{e.impact}</span></td>
-    {!compact&&<><td className="num" data-label="Previous">{na(e.previous)}</td><td className="num" data-label="Forecast" title={e.forecast===null?'Consensus forecast not available from free sources':undefined}>{na(e.forecast)}</td><td className="num" data-label="Actual">{na(e.actual)}</td></>}</tr>)}
+    {!compact&&<><td className="num" data-label="Previous">{releaseValue('Previous',e.previous,e,t)}</td><td className="num" data-label="Forecast" title={e.forecast===null?'Consensus forecast not available from free sources':undefined}>{releaseValue('Forecast',e.forecast,e,t)}</td><td className="num" data-label="Actual">{releaseValue('Actual',e.actual,e,t)}</td></>}</tr>)}
     {!rows.length&&<tr><td colSpan={compact?4:7}>No matching events. Check data status or filters.</td></tr>}</tbody></table></div>
   {compact&&<div className="more"><button onClick={onMore}>View full calendar →</button></div>}
   {!compact&&rows.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+EVENT_LIMIT)}>Show {Math.min(EVENT_LIMIT,rows.length-limit)} more</button><small>Showing {limit} of {rows.length}</small></div>}
@@ -130,7 +127,7 @@ function Glance({data,tech,now}:{data:Snapshot|null;tech:TechSnapshot|null;now:n
    return <div className="glancerow" key={a}><span className={'badge '+(a==='BTC'?'btc':'gold')}>{a==='BTC'?'Bitcoin':'Gold'}</span>
     <span className={'bias '+cls(g.bias??undefined)}>{g.bias?g.bias.charAt(0)+g.bias.slice(1).toLowerCase():'Waiting'}</span>
     <span>{g.sentence} {g.news}{g.counts.total>0&&<small> {g.counts.bull} bullish · {g.counts.bear} bearish · {g.counts.neutral} neutral of {g.counts.total} timeframes</small>}</span></div>;})}
-  {next&&<div className="glancerow"><span className="badge both">Next big event</span><span className="bias">{next.timePrecision==='date'?'Soon':dhms(Date.parse(next.time)-now)}</span><span><b>{next.title}</b>{EVENT_WHY[next.type]&&<small> {EVENT_WHY[next.type]}</small>}</span></div>}
+  {next&&<div className="glancerow"><span className="badge both">Next big event</span><span className="bias"><EventReleaseClock event={next} now={now}/></span><span><b>{next.title}</b>{EVENT_WHY[next.type]&&<small> {EVENT_WHY[next.type]}</small>}</span></div>}
  </article>;
 }
 function NotifPanel({sound,onSound,onTest,notif,onNotif}:{sound:boolean;onSound:()=>void;onTest:()=>void;notif:string;onNotif:()=>void}){

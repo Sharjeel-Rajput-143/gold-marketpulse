@@ -1,5 +1,6 @@
 'use client';
 import LoadingSkeleton from './loading-skeleton';
+import EventReleaseClock,{ReleaseValues} from './event-release-clock';
 import {useEffect,useState} from 'react';
 import type {ReleaseSnapshot} from '../lib/release-feed';
 import type {TechSnapshot,TechSignal} from '../lib/types';
@@ -28,10 +29,10 @@ export default function ReleaseMonitor({tech}:{tech:TechSnapshot|null}){
   {snapshot?.feed==='needs-key'&&<p className="muted">Free official calendar · Forecasts may be unavailable.</p>}
   {(snapshot?.feed==='stale'||snapshot?.feed==='unavailable')&&<p className="warning">Feed unavailable · Bias withheld.</p>}
   {!snapshot?error?<p>Release data unavailable.</p>:<LoadingSkeleton kind="outlook" label="Loading release reactions"/>:<>
-  <div className="release-next"><div><small>NEXT EVENT</small><strong>{next?.title??'No upcoming event available'}</strong>{next&&<small>{next.exact?fmt(next.time):'Estimated time — countdown unavailable'}</small>}</div>{next?.exact&&<b className="countdown">{Math.max(0,Math.ceil((Date.parse(next.time)-now)/60000))} min</b>}</div>
+  <div className="release-next"><div><small>NEXT EVENT</small><strong>{next?.title??'No upcoming event available'}</strong>{next&&<small>{next.exact?fmt(next.time)+' PKT':next.time.slice(0,10)+' · Scheduled date'}</small>}</div>{next&&<EventReleaseClock event={next} now={now} stale={old}/>}</div>
   {event?<>
    <div className="sectionhead"><div><small>{event.actual!==null?'REPORTED RELEASE':'AWAITING ACTUAL'} · {event.impact} IMPACT</small><h2>{event.title}</h2><small>{event.exact?fmt(event.time):'Estimated date/time'} · {event.source}{event.stale?' · STALE':''}</small></div><select aria-label="Select recent economic event" value={event.id} onChange={e=>setSelected(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.title} · {fmt(r.time)}</option>)}</select></div>
-   <div className="release-values">{[['Forecast',event.forecast],['Previous',event.previous],['Actual',event.actual],['Prior before revision',event.priorBeforeRevision]].map(([label,value])=><div key={label}><small>{label}</small><strong>{display(value)}</strong></div>)}</div>
+   <EventReleaseClock event={event} now={now} stale={old}/><ReleaseValues event={event} now={now} stale={old}/>{event.priorBeforeRevision!==null&&<p>Prior before revision: {display(event.priorBeforeRevision)}</p>}
    <div className="release-bias"><small>EXPECTED IMPACT · CONDITIONAL</small><h2 className={direction(old||event.mixed?'UNKNOWN':event.analysis.bias)}>{old?'UNKNOWN':event.mixed?'MIXED':event.analysis.bias}</h2><p>{old?'Last response is stale.':event.mixed?'Simultaneous releases imply opposing directions.':event.analysis.reason}</p><small>Surprise: {event.analysis.surprise===null||old?'—':`${delta(event.analysis.surprise)} (${event.analysis.unit})`} · conditional macro interpretation, not a trade signal.</small></div>
    <h3>Observed gold reaction</h3><p className="muted">Price change vs pre-release quote · 90s tolerance</p>
    <div className="release-values release-reactions">{event.reactions.map(r=><div key={r.minutes}><small>+{r.minutes}m</small><strong className={r.change===null?'muted':r.change>0?'up':r.change<0?'down':'muted'}>{r.change===null?'—':`${delta(r.change)} USD`}</strong><small>{r.status==='observed'?(old?'historical observation':r.match):r.status}{r.observedAt?` · ${fmt(r.observedAt)}`:''}</small></div>)}</div>

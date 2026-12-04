@@ -1,4 +1,5 @@
 import {zonedToUtc} from './calendar';
+import {eventDayEnd,eventSortTime} from './event-clock';
 import type {Bar} from './strategies/types';
 import type {Direction,Event} from './types';
 
@@ -51,7 +52,7 @@ export function priceAction(last:Bar|null,ref:Range|null){
  if(last.low<ref.low&&last.close>=ref.low)return 'LOWER_REJECTION';
  return 'INSIDE_RANGE';
 }
-export type CalendarItem={id:string;title:string;country:string;time:string;exact:boolean;impact:'HIGH'|'MEDIUM';actual:string|null;forecast:string|null;previous:string|null;source:string;url:string;stale:boolean};
+export type CalendarItem={id:string;title:string;country:string;time:string;timezone?:string;exact:boolean;impact:'HIGH'|'MEDIUM';actual:string|null;forecast:string|null;previous:string|null;source:string;url:string;stale:boolean};
 const asText=(x:unknown)=>typeof x==='string'&&x.trim()?x.trim().slice(0,180):typeof x==='number'&&Number.isFinite(x)?String(x):null;
 const COUNTRIES:Record<string,string>={'japan':'JP','china':'CN','australia':'AU','new zealand':'NZ','united states':'US','united kingdom':'GB','euro area':'EU'};
 export function parseInternational(data:unknown):CalendarItem[]{
@@ -68,7 +69,7 @@ export function parseInternational(data:unknown):CalendarItem[]{
  return [...out.values()];
 }
 export function officialCalendar(events:Event[]):CalendarItem[]{
- return events.filter(e=>e.impact!=='LOW'&&e.status!=='cancelled'&&e.status!=='postponed'&&e.verification!=='unverified'&&Number.isFinite(Date.parse(e.time))).map(e=>({id:e.id,title:e.title,country:e.country,time:e.time,exact:e.timePrecision==='datetime',impact:e.impact as 'HIGH'|'MEDIUM',actual:asText(e.actual),forecast:asText(e.forecast),previous:asText(e.previous),source:e.verification,url:e.url,stale:!!e.stale}));
+ return events.filter(e=>e.impact!=='LOW'&&e.status!=='cancelled'&&e.status!=='postponed'&&e.verification!=='unverified'&&Number.isFinite(Date.parse(e.time))).map(e=>({id:e.id,title:e.title,country:e.country,time:e.time,timezone:e.timezone,exact:e.timePrecision==='datetime',impact:e.impact as 'HIGH'|'MEDIUM',actual:asText(e.actual),forecast:asText(e.forecast),previous:asText(e.previous),source:e.verification,url:e.url,stale:!!e.stale}));
 }
 export function sessionNews(id:'asian'|'new-york',items:CalendarItem[],complete:boolean,now:number){
  const regional=id==='asian'?['JP','CN','AU','NZ','US']:['US','GB','EU'];
@@ -77,7 +78,7 @@ export function sessionNews(id:'asian'|'new-york',items:CalendarItem[],complete:
  // Estimated dates are intentionally not used as exact countdowns.
  const unknown=relevant.some(e=>e.impact==='HIGH'&&(!e.exact||e.stale)&&Math.abs(Date.parse(e.time)-now)<36*3600_000);
  const risk=near?'HIGH':!complete||unknown?'UNKNOWN':'NO_NEARBY_EVENT_IN_FEED';
- const upcoming=relevant.filter(e=>e.exact?Date.parse(e.time)>now:Date.parse(e.time)+86400_000>now).sort((a,b)=>a.time.localeCompare(b.time)).slice(0,12);
+ const upcoming=relevant.filter(e=>eventDayEnd(e)>now).sort((a,b)=>eventSortTime(a)-eventSortTime(b)).slice(0,12);
  return {risk,near:near??null,upcoming,complete};
 }
 export function sessionBias(o:{active:boolean;fresh:boolean;spotFresh:boolean;trend:Direction|null;action:string;newsRisk:string}){

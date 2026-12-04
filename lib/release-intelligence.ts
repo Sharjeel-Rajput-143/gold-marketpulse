@@ -1,7 +1,7 @@
 import type {Event, Impact} from './types';
 
 export type Bias = 'BULLISH' | 'BEARISH' | 'NEUTRAL' | 'UNKNOWN';
-export type Release = {id:string; title:string; time:string; exact:boolean; impact:Impact; actual:string|null; forecast:string|null; previous:string|null; priorBeforeRevision:string|null; source:string; url:string; updatedAt:string|null; stale:boolean; cancelled:boolean};
+export type Release = {id:string; title:string; time:string; timezone?:string; exact:boolean; impact:Impact; actual:string|null; forecast:string|null; previous:string|null; priorBeforeRevision:string|null; source:string; url:string; updatedAt:string|null; stale:boolean; cancelled:boolean};
 export type Sample = {at:number; price:number; source:string};
 export type Reaction = {minutes:number; status:'pending'|'unavailable'|'observed'; change:number|null; percent:number|null; observedAt:string|null; match:'matched'|'contradicted'|'inconclusive'|null};
 export const WINDOWS=[1,5,15,30,60] as const;
@@ -29,7 +29,7 @@ export function parseTradingEconomics(data:unknown):Release[]{
  return [...out.values()].sort((a,b)=>a.time.localeCompare(b.time));
 }
 export function fromCalendar(e:Event):Release {
- return {id:'calendar:'+e.id,title:e.title,time:e.time,exact:e.timePrecision==='datetime',impact:e.impact,actual:clean(e.actual),forecast:clean(e.forecast),previous:clean(e.previous),priorBeforeRevision:null,source:e.verification,url:e.url,updatedAt:e.updatedAt,stale:!!e.stale||e.verification==='unverified',cancelled:e.status==='cancelled'||e.status==='postponed'};
+ return {id:'calendar:'+e.id,title:e.title,time:e.time,timezone:e.timezone,exact:e.timePrecision==='datetime',impact:e.impact,actual:clean(e.actual),forecast:clean(e.forecast),previous:clean(e.previous),priorBeforeRevision:null,source:e.verification,url:e.url,updatedAt:e.updatedAt,stale:!!e.stale||e.verification==='unverified',cancelled:e.status==='cancelled'||e.status==='postponed'};
 }
 /** Reject ranges, missing values, mixed units and non-numeric strings. Normalize K/M/B/T. */
 export function numeric(v:string|null):{value:number;unit:string}|null {
