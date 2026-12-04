@@ -10,6 +10,7 @@ import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
 import ToolbarIcon from './toolbar-icon';
 import ReleaseMonitor from './release-monitor';
+import NewsFeed from './news-feed';
 import './release-monitor.css';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
 import type {LivePrice,LivePrices} from '../lib/prices';
@@ -24,7 +25,6 @@ const fmt=(v:string)=>new Date(v).toLocaleString('en-PK',{timeZone:'Asia/Karachi
 const money=(v:number)=>v.toLocaleString('en-US',{style:'currency',currency:'USD'});
 const cls=(d?:string)=>d==='BULLISH'?'up':d==='BEARISH'?'down':'';
 const ago=(v:string,now:number)=>{const m=Math.max(0,Math.round((now-Date.parse(v))/60000));return m<1?'just now':m<60?`${m}m ago`:m<1440?`${Math.floor(m/60)}h ago`:`${Math.floor(m/1440)}d ago`;};
-const PAGE=20;
 const NEWS_MS=30000;
 const tags=(n:News)=>(['BTC','GOLD'] as const).map(a=>({a,d:n.sentiment[a].direction})).filter(t=>t.d!=='NEUTRAL');
 const na=(v:string|number|null)=>v===null||v===undefined?'—':String(v);
@@ -46,7 +46,7 @@ function EventCountdown({e,t}:{e:Event;t:number}){
  if(e.timePrecision==='date'){const d=Math.ceil((Date.parse(e.time)-t)/86400000);return <span className="muted">{d<=0?'Today':`In ${d} day${d===1?'':'s'}`}<small>time not published</small></span>;}
  return <strong className="countdown">{dhms(Date.parse(e.time)-t)}</strong>;
 }
-const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['alerts','Alerts','Alerts']];
+const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News'],['calendar','Calendar','Economic calendar'],['alerts','Alerts','Alerts']];
 const EVENT_LIMIT=8;
 /** One shared 1-second timer drives every countdown in the table, so only this component re-renders each second. */
 function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:boolean;onMore?:()=>void}){
@@ -153,13 +153,11 @@ export default function Dashboard(){
  const [data,setData]=useState<Snapshot|null>(null);
  const [tech,setTech]=useState<TechSnapshot|null>(null);
  const [live,setLive]=useState<LivePrices|null>(null);
- const [notif,setNotif]=useState<string>('default'),[important,setImportant]=useState(false);
+ const [notif,setNotif]=useState<string>('default');
  useEffect(()=>{setNotif('Notification' in window?Notification.permission:'unsupported');},[]);
  const [alerts,setAlerts]=useState<Alert[]>([]);
  const [error,setError]=useState('');
  const {enabled:sound}=useSound();
- const [filter,setFilter]=useState('ALL');
- const [source,setSource]=useState('ALL'),[query,setQuery]=useState(''),[limit,setLimit]=useState(PAGE);
  const [tf,setTf]=useState<Timeframe>('1h');
  const pathname=usePathname(),router=useRouter();
  const tab=dashboardTab(pathname);
@@ -272,9 +270,6 @@ export default function Dashboard(){
  function toggleSound(){setSoundEnabled(!sound);}
 
  const top=useMemo(()=>data?topNews(data.news,5,now):[],[data,now]);
- const sources=useMemo(()=>[...new Set(data?.news.map(n=>n.source)??[])].sort(),[data]);
- const filtered=useMemo(()=>{const q=query.trim().toLowerCase();return data?.news.filter(n=>(filter==='ALL'||n.asset===filter||n.asset==='BOTH')&&(source==='ALL'||n.source===source)&&(!important||n.impact!=='LOW')&&(!q||n.title.toLowerCase().includes(q)))??[];},[data,filter,source,query,important]);
- const news=filtered.slice(0,limit);
  const techFor=(asset:Asset,t:Timeframe)=>tech?.items.find(i=>i.asset===asset&&i.tf===t);
 
 const topArticle=(n:number)=><article className="topcard"><div className="sectionhead"><h2>Top stories</h2><small>RECENCY + IMPACT</small></div>
@@ -286,13 +281,13 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
  return <div className="shell"><SiteSidebar alertCount={alerts.length}/>
  <main id="overview">
-  <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>{{overview:'Prices, trends and the next market event.',markets:'Compare trend and momentum by timeframe.',news:'Headlines and their potential market impact.',calendar:'Release times, forecasts and actuals.',alerts:'Market changes and upcoming-event reminders.'}[tab]}</p></div>
+  <header><div><small>MARKET INTELLIGENCE · PKT</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>{{overview:'Prices, trends and the next market event.',markets:'Compare trend and momentum by timeframe.',news:'Market-moving headlines for gold and Bitcoin.',calendar:'Release times, forecasts and actuals.',alerts:'Market changes and upcoming-event reminders.'}[tab]}</p></div>
    <div className="actions icon-toolbar" role="group" aria-label="Dashboard controls"><ThemeToggle/>
     <button type="button" className="icon-control" onClick={toggleSound} aria-pressed={sound} aria-label={sound?'Mute alert sounds':'Enable alert sounds'} title={sound?'Mute alert sounds':'Enable alert sounds'}><ToolbarIcon name={sound?'volume':'mute'}/></button>
     {notif!=='unsupported'&&<button type="button" className="icon-control" onClick={enableNotifications} disabled={notif==='denied'||notif==='granted'} aria-label={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} title={notif==='granted'?'Desktop alerts enabled':notif==='denied'?'Desktop alerts blocked in browser settings':'Enable desktop alerts'} data-active={notif==='granted'}><ToolbarIcon name={notif==='granted'?'bell':'bell-off'}/></button>}
     <button type="button" className="icon-control" onClick={()=>{void refresh();void refreshTech();}} disabled={busy} aria-busy={busy} aria-label={busy?'Refreshing data':'Refresh data'} title={busy?'Refreshing data':'Refresh data'}><ToolbarIcon name="refresh"/></button></div></header>
-  <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
-  {error&&<p className="warning">Connection failed · Cached data only.</p>}
+  {tab!=='news'&&<StatusPill data={data} lastRefresh={lastRefresh} error={error}/>}
+  {tab!=='news'&&error&&<p className="warning">Connection failed · Cached data only.</p>}
 
 
   {tab==='overview'&&<>
@@ -347,32 +342,11 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
 
   </>}
 
-  {tab==='news'&&<>
-   {topArticle(5)}
-  <article id="news">
-   <div className="sectionhead"><div><h2>All headlines <small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></h2><p>{data?`${filtered.length} headline${filtered.length===1?'':'s'}`:'Loading…'}{filtered.length!==(data?.news.length??0)?` of ${data?.news.length}`:''} · Impact tags are estimates</p></div>
-    <div className="filters">
-     <input type="search" placeholder="Search headlines…" aria-label="Search headlines" value={query} onChange={e=>{setQuery(e.target.value);setLimit(PAGE);}}/>
-     <select aria-label="Asset" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(PAGE);}}><option value="ALL">All assets</option><option value="BTC">BTC</option><option value="GOLD">Gold</option></select>
-     <label className="check"><input type="checkbox" checked={important} onChange={e=>{setImportant(e.target.checked);setLimit(PAGE);}}/> Important only</label>
-     <select aria-label="Source" value={source} onChange={e=>{setSource(e.target.value);setLimit(PAGE);}}><option value="ALL">All sources</option>{sources.map(x=><option key={x}>{x}</option>)}</select>
-    </div></div>
-   <div className="tablewrap"><table className="newstable stack"><thead><tr><th>Time</th><th>Asset</th><th>Headline</th><th>Source</th><th title="How likely the headline is to matter to the market">Impact</th><th title="▲ bullish / ▼ bearish effect on that asset, from the rule engine">Signal</th></tr></thead>
-    <tbody>{news.map(n=>{const t=tags(n),fresh=now-Date.parse(n.publishedAt)<3600000;return <tr key={n.id}>
-     <td className="nowrap" data-label="Time" title={fmt(n.publishedAt)}>{fresh&&<span className="newdot" title="Published in the last hour"/>}{ago(n.publishedAt,now)}<small>{fmt(n.publishedAt)}</small></td>
-     <td data-label="Asset"><span className={'badge '+n.asset.toLowerCase()}>{n.asset==='BOTH'?'BTC · GOLD':n.asset}</span></td>
-     <td className="headline" data-label=""><a href={n.url} target="_blank" rel="noreferrer">{n.title} ↗</a>{n.alsoReportedBy.length>0&&<small>Also reported by {n.alsoReportedBy.slice(0,3).join(', ')}{n.alsoReportedBy.length>3?` +${n.alsoReportedBy.length-3}`:''}</small>}<details><summary>Why this signal? · {n.category}</summary>{n.summary&&<p>{n.summary}</p>}<p>{n.explanation}</p></details></td>
-     <td className="nowrap" data-label="Source">{n.source}</td>
-     <td className="nowrap" data-label="Impact"><span className={'imp '+n.impact}>{n.impact}</span></td>
-     <td className="nowrap" data-label="Signal">{t.length?t.map(x=><span key={x.a} className={'tag '+(x.d==='BULLISH'?'up':'down')}>{x.a} {x.d==='BULLISH'?'▲':'▼'}</span>):<span className="muted">—</span>}</td></tr>;})}
-     {!news.length&&<tr><td colSpan={6}>{data?<>No headlines match your filters. <button onClick={()=>{setQuery('');setFilter('ALL');setSource('ALL');setImportant(false);}}>Clear filters</button></>:<Skeleton lines={4}/>}</td></tr>}</tbody></table></div>
-   {filtered.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+PAGE)}>Show {Math.min(PAGE,filtered.length-limit)} more</button><small>Showing {limit} of {filtered.length}</small></div>}
-  </article>
-  </>}
+  {tab==='news'&&<NewsFeed data={data} now={now} lastRefresh={lastRefresh} error={error}/>}
 
   {tab==='calendar'&&<><CalendarTable events={data?.events??[]}/><ReleaseMonitor tech={tech}/></>}
   {tab==='alerts'&&<><AlertsTable alerts={alerts} onClear={()=>{if(window.confirm('Clear alert history on this device?'))setAlerts([]);}} now={now}/><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/></>}
 
-  <footer>Research only · BTC/USDT and PAXG proxy candles · Not broker quotes · Unvalidated signals.</footer>
+  {tab!=='news'&&<footer>Research only · BTC/USDT and PAXG proxy candles · Not broker quotes · Unvalidated signals.</footer>}
  </main></div>;
 }
