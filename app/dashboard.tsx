@@ -1,12 +1,14 @@
 'use client';
 import LoadingSkeleton from './loading-skeleton';
+import AlertsFeed from './alerts-feed';
+import {validAlert,type SavedAlert} from '../lib/alert-view';
 import SiteSidebar from './site-sidebar';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {dashboardPath,dashboardTab,legacyDashboardPath,type Tab} from '../lib/dashboard-routes';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {topNews} from '../lib/analysis';
-import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
+import {eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
 import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
 import ToolbarIcon from './toolbar-icon';
@@ -21,7 +23,7 @@ import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
 import type {LivePrice,LivePrices} from '../lib/prices';
 import type {Asset,Event,News,Quote,Snapshot,TechError,TechSignal,TechSnapshot,Timeframe} from '../lib/types';
 
-type Alert={id:string;title:string;at:string;dir?:AlertDir;asset?:string};
+type Alert=SavedAlert;
 const TIMEFRAMES:Timeframe[]=['1m','2m','5m','15m','30m','1h','4h','1d'];
 const TF_LABEL:Record<Timeframe,string>={'1m':'1m','2m':'2m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','4h':'4H','1d':'1D'};
 // 15m flips are too noisy to alert on.
@@ -75,25 +77,6 @@ function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:bo
   {compact&&<div className="more"><button onClick={onMore}>View full calendar →</button></div>}
   {!compact&&rows.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+EVENT_LIMIT)}>Show {Math.min(EVENT_LIMIT,rows.length-limit)} more</button><small>Showing {limit} of {rows.length}</small></div>}
   {!compact&&<p className="muted">— = unavailable or unverified.</p>}
- </article>;
-}
-const ALERT_LIMIT=8;
-function AlertsTable({alerts,onClear,now,compact=false,onMore}:{alerts:Alert[];onClear:()=>void;now:number;compact?:boolean;onMore?:()=>void}){
- const [kind,setKind]=useState('ALL'),[limit,setLimit]=useState(compact?4:ALERT_LIMIT);
- const rows=useMemo(()=>alerts.map(a=>({a,i:describeAlert(a)})).filter(r=>kind==='ALL'||r.i.kind===kind),[alerts,kind]);
- return <article id="alerts">
-  <div className="sectionhead"><div><h2>{compact?'Recent alerts':'Alerts'} ({alerts.length})</h2>{!compact&&<p>Saved on this device · Indicative bias only</p>}</div>
-   {!compact&&<div className="filters"><select aria-label="Alert type" value={kind} onChange={e=>{setKind(e.target.value);setLimit(ALERT_LIMIT);}}><option value="ALL">All alerts</option>{KIND_OPTIONS.map(k=><option key={k[0]} value={k[0]}>{k[1]}</option>)}</select><button onClick={onClear} disabled={!alerts.length}>Clear all</button></div>}</div>
-  <div className="tablewrap"><table className="alerttable stack"><thead><tr><th>When</th><th>Alert</th><th>Indicative bias</th><th>Time window</th><th>What it means</th></tr></thead>
-   <tbody>{rows.slice(0,limit).map(({a,i})=><tr key={a.id}>
-    <td className="nowrap" data-label="When" title={fmt(a.at)}>{ago(a.at,now)}<small>{fmt(a.at)}</small></td>
-    <td className="nowrap" data-label="Alert"><span className={'badge kind-'+i.kind}>{i.kindLabel}</span>{i.asset&&<span className="badge asset">{i.asset==='BTC'?'Bitcoin':i.asset==='GOLD'?'Gold':i.asset}</span>}</td>
-    <td className="nowrap" data-label="Indicative bias">{i.direction?<strong className={'move '+(i.direction==='UP'?'up':i.direction==='DOWN'?'down':'amber')}>{DIR_LABEL[i.direction]}</strong>:<span className="muted">—</span>}</td>
-    <td className="nowrap" data-label="Time window">{i.window?<span className="badge tf">{i.window[0].toUpperCase()+i.window.slice(1)}</span>:<span className="muted">—</span>}</td>
-    <td className="headline" data-label="">{i.text}</td></tr>)}
-    {!rows.length&&<tr><td colSpan={5}>{alerts.length?'No alerts of this type.':'No alerts yet. Market changes and event reminders will appear here.'}</td></tr>}</tbody></table></div>
-  {compact&&<div className="more"><button onClick={onMore}>View all alerts →</button></div>}
-  {!compact&&rows.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+ALERT_LIMIT)}>Show {Math.min(ALERT_LIMIT,rows.length-limit)} more</button><small>Showing {limit} of {rows.length}</small></div>}
  </article>;
 }
 function LiveAge({at}:{at:string}){
@@ -151,12 +134,9 @@ function Glance({data,tech,now}:{data:Snapshot|null;tech:TechSnapshot|null;now:n
  </article>;
 }
 function NotifPanel({sound,onSound,onTest,notif,onNotif}:{sound:boolean;onSound:()=>void;onTest:()=>void;notif:string;onNotif:()=>void}){
- return <article className="notifpanel"><h2>Notification settings</h2>
-  <div className="grid"><div><strong>Sound</strong><p>{sound?'On · New-alert sound.':'Off · Enable sound to hear alerts.'}</p><div className="rowbtns"><button onClick={onSound}>{sound?'Turn off':'Turn on'}</button><button onClick={onTest}>Test sound</button></div></div>
-   <div><strong>Desktop notifications</strong><p>{notif==='granted'?'Enabled · Browser notifications.':notif==='denied'?'Blocked · Change browser permissions.':notif==='unsupported'?'Not supported in this browser.':'Off · Enable browser notifications.'}</p>{notif==='default'&&<button onClick={onNotif}>Enable</button>}</div></div>
-  <p className="muted">Alerts require an open page; background tabs may lag.</p></article>;
+ return <article className="af-settings"><div className="af-header"><div><h2>Notification preferences</h2><p>Choose how BlueShark alerts you.</p></div></div><div className="af-setting"><span className="af-icon"><ToolbarIcon name={sound?'volume':'mute'}/></span><div><strong>Alert sounds</strong><p>{sound?'Sound enabled':'Sound muted'}</p></div><div className="af-setting-actions"><button onClick={onTest}>Test sound</button><button className="af-switch" role="switch" aria-label="Alert sounds" aria-checked={sound} onClick={onSound}><span/></button></div></div>
+ <div className="af-setting"><span className="af-icon"><ToolbarIcon name={notif==='granted'?'bell':'bell-off'}/></span><div><strong>Desktop notifications</strong><p>{notif==='granted'?'Enabled':notif==='denied'?'Blocked by browser':notif==='unsupported'?'Not supported':'Disabled'}</p></div><div className="af-setting-actions">{notif==='default'?<button onClick={onNotif}>Enable</button>:<small>{notif==='granted'?'Allowed in browser':notif==='denied'?'Change browser settings':'Unavailable'}</small>}</div></div><p className="af-note">Alerts require an open page. Background tabs may lag.</p></article>;
 }
-
 
 export default function Dashboard(){
  const [data,setData]=useState<Snapshot|null>(null);
@@ -165,7 +145,7 @@ export default function Dashboard(){
  const [live,setLive]=useState<LivePrices|null>(null);
  const [notif,setNotif]=useState<string>('default');
  useEffect(()=>{setNotif('Notification' in window?Notification.permission:'unsupported');},[]);
- const [alerts,setAlerts]=useState<Alert[]>([]);
+ const [alerts,setAlerts]=useState<Alert[]>([]),[alertsReady,setAlertsReady]=useState(false);
  const [error,setError]=useState('');
  const {enabled:sound}=useSound();
  const [tf,setTf]=useState<Timeframe>('1h');
@@ -195,7 +175,7 @@ export default function Dashboard(){
   seen.current.add(id);
   setAlerts(old=>[{id,title,at:new Date().toISOString(),...extra},...old].slice(0,100));
   persistSeen();play(toneFor(id,extra));
-  if('Notification'in window&&Notification.permission==='granted')new Notification('MarketPulse',{body:title});
+  if('Notification'in window&&Notification.permission==='granted')new Notification('BlueShark MarketPulse',{body:title});
  }
 
  async function refresh(){
@@ -252,10 +232,12 @@ export default function Dashboard(){
  useEffect(()=>{
   try{
    seen.current=new Set(JSON.parse(localStorage.getItem('mp-seen')||'[]'));
-   setAlerts(JSON.parse(localStorage.getItem('mp-alerts')||'[]'));
+   const saved:unknown=JSON.parse(localStorage.getItem('mp-alerts')||'[]');
+   setAlerts(Array.isArray(saved)?saved.filter(validAlert).slice(0,100):[]);
    const s=localStorage.getItem('mp-snapshot');
    if(s){setData(JSON.parse(s));initialized.current=true;}
   }catch{}
+  setAlertsReady(true);
   void refresh();void refreshTech();void refreshLive();
   const poll=setInterval(refresh,NEWS_MS),techPoll=setInterval(refreshTech,60000),livePoll=setInterval(refreshLive,5000);
   // 15s is plenty for minute-granularity countdowns and avoids re-rendering the whole page every second.
@@ -265,7 +247,7 @@ export default function Dashboard(){
   return()=>{clearInterval(poll);clearInterval(techPoll);clearInterval(livePoll);clearInterval(clock);document.removeEventListener('visibilitychange',onVisible);};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
- useEffect(()=>{try{localStorage.setItem('mp-alerts',JSON.stringify(alerts));}catch{}},[alerts]);
+ useEffect(()=>{if(!alertsReady)return;try{localStorage.setItem('mp-alerts',JSON.stringify(alerts));}catch{}},[alerts,alertsReady]);
  useEffect(()=>{
   for(const e of data?.events??[]){
    if(e.status!=='upcoming'||e.timePrecision!=='datetime'||e.stale||e.verification==='unverified')continue;
@@ -314,7 +296,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    {!data&&!tech&&!error&&!techError?<article><h2>Trend summary</h2><LoadingSkeleton kind="lines"/></article>:<Glance data={data} tech={tech} now={now}/>}
    {!data?<article><h2>Next events</h2>{error?<p>Calendar unavailable</p>:<LoadingSkeleton kind="table" count={3} label="Loading upcoming events"/>}</article>:<CalendarTable compact events={data.events} onMore={()=>setTab('calendar')}/>}
    {topLatest(3)}
-   <details className="fold-card"><summary>Recent alerts ({alerts.length})</summary><AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/></details>
+   <details className="fold-card"><summary>Recent alerts ({alerts.length})</summary><AlertsFeed compact ready={alertsReady} alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/></details>
   </>}
 
   {tab==='markets'&&<>
@@ -357,7 +339,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   {tab==='news'&&<NewsFeed data={data} now={now} lastRefresh={lastRefresh} error={error}/>}
 
   {tab==='calendar'&&<>{!data?<article><h2>Economic calendar</h2>{error?<p>Calendar unavailable</p>:<LoadingSkeleton kind="table" count={6} label="Loading economic calendar"/>}</article>:<CalendarTable events={data.events}/>}<ReleaseMonitor tech={tech}/></>}
-  {tab==='alerts'&&<><AlertsTable alerts={alerts} onClear={()=>{if(window.confirm('Clear alert history on this device?'))setAlerts([]);}} now={now}/><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/></>}
+  {tab==='alerts'&&<><AlertsFeed ready={alertsReady} alerts={alerts} onClear={()=>{if(window.confirm('Clear alert history on this device?'))setAlerts([]);}} now={now}/><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/></>}
 
   {tab!=='news'&&<footer>Research only · BTC/USDT and PAXG proxy candles · Not broker quotes · Unvalidated signals.</footer>}
  </main></div>;

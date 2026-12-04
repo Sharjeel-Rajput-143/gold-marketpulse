@@ -5,5 +5,5 @@ export default function FeedHealth({sources,available}:{sources:SourceStatus[];a
  const {percent,healthy,active}=feedHealth(sources,available);
  const state=percent===null?'wait':percent===100?'good':percent>=80?'warn':'bad';
  const label=percent===null?'Current source health unavailable':`Feed health: ${percent}% (${healthy} of ${active.length} active sources healthy)`;
- return <span className={'feed-state '+state} aria-label={label} title={label}><HealthRing value={percent} label="Source health"/><span className="feed-percent">{percent===null?'—':percent+'%'}</span><span className="feed-label">Feed health</span></span>;
+ return <span className={'feed-state '+state} title={label}><span className="feed-ring-decoration" aria-hidden="true"><HealthRing value={percent} label=""/></span><span className="feed-health-copy"><span className="feed-label">Feed health</span><span className="feed-percent">{percent===null?'—':percent+'%'}</span></span></span>;
 }
