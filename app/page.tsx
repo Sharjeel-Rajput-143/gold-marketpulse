@@ -65,16 +65,22 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  const groups=['FOMC','CPI','Core CPI','PPI','Core PPI','NFP','PCE','Core PCE','GDP','Retail Sales','Trade Balance','Jobless Claims'];
  const rows=combined.filter(e=>e.status==='upcoming'&&Number.isFinite(Date.parse(e.time))&&(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
  const groupOf=(e:Event)=>{const n=shortMacroName(e);if(/^FOMC/.test(n))return 'FOMC';if(/trade balance/i.test(e.title))return 'Trade Balance';if(/initial claims|initial jobless|unemployment claims/i.test(e.title))return 'Jobless Claims';return n.replace(/ (MoM|YoY)$/,'');};
+ const nextTime=(name:string)=>{const e=rows.find(x=>groupOf(x)===name);return e?Date.parse(e.time):Infinity;};
+ const orderedGroups=[...groups].sort((a,b)=>nextTime(a)-nextTime(b));
+ const extra=rows.filter(e=>!groups.includes(groupOf(e))&&e.sourceIds.includes('forexfactory'));
+ const next=rows.find(e=>groups.includes(groupOf(e))||e.sourceIds.includes('forexfactory'));
  return <article className="topcard" id="upcoming-macro-news">
  <div className="sectionhead"><div><h2>Upcoming high-impact economic news</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,220px),1fr))',gap:12}}>
- {groups.map(name=>{const matches=rows.filter(e=>groupOf(e)===name);const e=matches[0];const variants=e?matches.filter(x=>Math.abs(Date.parse(x.time)-Date.parse(e.time))<60000):[];return <section key={name} style={{border:'1px solid currentColor',borderRadius:10,padding:12,minWidth:0}}>
- <div className="sectionhead"><h3>{name}</h3><span className="badge">BTC · GOLD · USD</span></div>
+ {orderedGroups.map(name=>{const matches=rows.filter(e=>groupOf(e)===name);const e=matches[0];const variants=e?matches.filter(x=>Math.abs(Date.parse(x.time)-Date.parse(e.time))<60000):[];return <section key={name} style={{border:'1px solid currentColor',borderRadius:10,padding:12,minWidth:0}}>
+ <div className="sectionhead"><h3>{name} {e&&next?.id===e.id&&<span className="badge next">NEXT</span>}</h3><span className="badge">BTC · GOLD · USD</span></div>
  {e?<><small>{dayBadge(e,t)} <span className={'imp '+e.impact}>{e.impact}</span> · {e.timePrecision==='date'?new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'}):fmt(e.time)}</small><div><EventCountdown e={e} t={t}/></div>
  {variants.map(v=><div key={v.id} className="item"><small>{v.url?<a href={v.url} title={v.title} target="_blank" rel="noreferrer">{shortMacroName(v)} ↗</a>:shortMacroName(v)} · {v.sourceIds.includes('forexfactory')?'Forex Factory':'Calendar'}{v.stale?' · STALE':''}</small><small>Previous: {na(v.previous)} · Forecast: {na(v.forecast)}</small></div>)}</>:<p className="muted">{loading?'Checking calendar…':'Next release date unavailable'}</p>}
  </section>;})}
  </div>
+ <div className="sectionhead"><h3>More upcoming Forex Factory events</h3></div>
+ {extra.length?extra.map(e=><div className="item" key={e.id}><div className="sectionhead"><div><small>{dayBadge(e,t)} {next?.id===e.id&&<span className="badge next">NEXT</span>} <span className={'imp '+e.impact}>{e.impact}</span> · {fmt(e.time)}</small><a href={e.url} target="_blank" rel="noreferrer">{shortMacroName(e)} ↗</a></div><EventCountdown e={e} t={t}/></div><small>Previous: {na(e.previous)} · Forecast: {na(e.forecast)}</small></div>):<p className="muted">No additional upcoming events available from Forex Factory.</p>}
  <p className="muted">Calendar releases are independent of Polymarket. Missing forecasts and release times are not estimated.</p><a href="#calendar">View full economic calendar →</a>
  </article>;
 }
