@@ -14,7 +14,7 @@ export async function GET(){
  const t=Date.parse(r.date);
  if(!Number.isFinite(t)||t<=now)return [];
  const title:string=r.title;
- if(r.impact!=='High'&&!/\b(CPI|PPI|PCE|GDP|NFP)\b|non.farm employment|unemployment claims|federal funds rate/i.test(title))return [];
+ if(r.impact!=='High'&&r.impact!=='Medium')return [];
  const type=/CPI|PPI|PCE/i.test(title)?'inflation':/FOMC|Federal Funds/i.test(title)?'fomc':/employment|payroll|claims/i.test(title)?'jobs':'other';
  const e:Event={id:'ff:'+title+':'+t,type,title,country:'US',currency:'USD',time:new Date(t).toISOString(),timezone:'America/New_York',timePrecision:'datetime',impact:r.impact==='High'?'HIGH':r.impact==='Medium'?'MEDIUM':'LOW',previous:typeof r.previous==='string'&&r.previous?r.previous:null,forecast:typeof r.forecast==='string'&&r.forecast?r.forecast:null,actual:null,affects:['BTC','GOLD'],url:'https://www.forexfactory.com/calendar',updatedAt,verification:'unverified',status:'upcoming',sourceIds:['forexfactory']};
  return [e];
