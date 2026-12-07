@@ -69,14 +69,12 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  const visible=combined.filter(e=>(currency==='ALL'||e.currency===currency)&&(impactFilter==='ALL'||e.impact===impactFilter)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
  const currentYear=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(t));
  const yearOf=(e:Event)=>Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(Date.parse(e.time)));
- const [yearChoice,setYearChoice]=useState('current');
- const years=[...new Set([currentYear,...visible.map(yearOf)])].sort((a,b)=>a-b);
- const yearRows=visible.filter(e=>yearChoice==='all'||yearOf(e)===(yearChoice==='current'?currentYear:Number(yearChoice)));
+ const yearRows=visible.filter(e=>yearOf(e)===currentYear);
  const next=yearRows[0];
  return <article className="topcard" id="upcoming-macro-news">
  <div className="sectionhead"><div><h2>🌐 Upcoming economic events</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div><span className="badge">{yearRows.length} scheduled</span></div>
  <div className="currency-picker">{['ALL',...Object.keys(currencies)].map(c=><button key={c} aria-pressed={currency===c} onClick={()=>setCurrency(c)} style={{border:currency===c?'2px solid #b58b38':'1px solid rgba(128,128,128,.4)',borderRadius:8,padding:'8px 12px',fontWeight:currency===c?700:400}}>{c==='ALL'?'🌐 All':currencies[c]+' '+c}</button>)}</div>
- <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><select aria-label="Calendar year" value={yearChoice} onChange={e=>setYearChoice(e.target.value)}><option value="current">{currentYear} (current year)</option>{years.filter(y=>y!==currentYear).map(y=><option key={y} value={String(y)}>{y}</option>)}<option value="all">All upcoming years</option></select><small>Earliest first · Pakistan time</small></div>
+ <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>{currentYear}</small><small>Earliest first · Pakistan time</small></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
  <div className="macro-grid">
  {yearRows.map(e=><section className="macro-card" key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
@@ -100,7 +98,7 @@ const EVENT_LIMIT=8;
 function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:boolean;onMore?:()=>void}){
  const [t,setT]=useState(Date.now()),[impact,setImpact]=useState('ALL'),[past,setPast]=useState(false),[limit,setLimit]=useState(compact?4:EVENT_LIMIT);
  useEffect(()=>{const i=setInterval(()=>setT(Date.now()),1000);return()=>clearInterval(i);},[]);
- const rows=useMemo(()=>events.filter(e=>(past||e.status==='postponed'||e.status==='cancelled'||(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t))&&(impact==='ALL'||e.impact===impact)),[events,impact,past,t>>>12]);
+ const rows=useMemo(()=>events.filter(e=>Number.isFinite(Date.parse(e.time))&&new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(Date.parse(e.time))===new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(t)&&(past||e.status==='postponed'||e.status==='cancelled'||(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t))&&(impact==='ALL'||e.impact===impact)),[events,impact,past,t>>>12]);
  const nextId=rows.find(e=>e.status==='upcoming')?.id;
  return <article id="calendar">
   <div className="sectionhead"><div><h2>{compact?'Next events':'Economic calendar'}</h2>{!compact&&<p>Official Fed, BEA and FRED sources plus verified manual records · all times PKT · unknown values are never estimated</p>}</div>
@@ -331,7 +329,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
  <main id="overview" className={tab==='news'?'news-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
-   <div className="actions"><button onClick={()=>{void refresh();void refreshTech();}} disabled={busy}>{busy?'Refreshing…':'Refresh'}</button></div></header>
+   </header>
   <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
   {error&&<p className="warning">Could not reach the server ({error}). Showing the last saved data.</p>}
 
