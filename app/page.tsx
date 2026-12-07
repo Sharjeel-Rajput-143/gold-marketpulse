@@ -91,8 +91,8 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  <p className="muted">Only upcoming events with a published release time are shown. Related pairs indicate exposure, not direction.</p><a href="#calendar">View full economic calendar →</a>
  </article>;
 }
-type Tab='overview'|'markets'|'news'|'calendar'|'alerts'|'settings';
-const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['alerts','Alerts','Alerts'],['settings','Settings','Settings']];
+type Tab='overview'|'markets'|'news'|'calendar'|'settings';
+const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['settings','Settings','Settings']];
 const EVENT_LIMIT=8;
 /** One shared 1-second timer drives every countdown in the table, so only this component re-renders each second. */
 function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:boolean;onMore?:()=>void}){
@@ -345,7 +345,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    <article><div className="sectionhead"><h2>🕒 Latest news</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
  return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
-  <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}{id==='alerts'&&alerts.length>0&&<span className="count">{alerts.length}</span>}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
+  <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
  <main id="overview" className={tab==='news'?'news-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
@@ -368,10 +368,10 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    {available.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={available.length}/><small>{bull} bullish · {bear} bearish · {available.length-bull-bear} neutral</small></>}
    <button className="overview-open" onClick={()=>{setMarketAsset(asset);setTf('1h');setTab('markets');}}>View {asset==='GOLD'?'Gold':'Bitcoin'} analysis →</button></article>;
   })}</section>
-  <div className="overview-quick" aria-label="Quick navigation"><button onClick={()=>setTab('news')}>📰 Economic news <span>→</span></button><button onClick={()=>setTab('calendar')}>📅 Calendar <span>→</span></button><button onClick={()=>setTab('alerts')}>🔔 Alerts ({alerts.length}) <span>→</span></button></div>
+  <div className="overview-quick" aria-label="Quick navigation"><button onClick={()=>setTab('news')}>📰 Economic news <span>→</span></button><button onClick={()=>setTab('calendar')}>📅 Calendar <span>→</span></button></div>
   <CalendarTable compact events={data?.events??[]} onMore={()=>setTab('calendar')}/>
   {topLatest(3)}
-  <AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/>
+
   </>}
 
   {tab==='markets'&&<>
@@ -419,14 +419,14 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='calendar'&&<CalendarTable events={data?.events??[]}/>}
-  {tab==='alerts'&&<><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/><AlertsTable alerts={alerts} onClear={()=>setAlerts([])} now={now}/></>}
+
 
   <footer>Experimental rule-based signals (EMA/RSI/MACD and headline phrases), not calibrated predictions. Prices are public reference data for BTC/USD and XAU/USD, not the Exness feed, so your Exness chart can differ by spread. Technical signals are computed on Binance BTC/USDT and PAXG (gold token) candles, which can sit about 1% from Exness levels: use them for direction, not entry prices. Not investment advice.</footer>
  </main>
  <nav className="mobile-tabs" aria-label="Mobile navigation">
  {([['overview','Home','M3 10l9-7 9 7v11h-6v-7H9v7H3z'],['markets','Markets','M3 20h18M5 15l5-5 4 3 6-8M16 5h4v4'],['news','News','M4 4h16v16H4zM8 8h8M8 12h8M8 16h5'],['calendar','Calendar','M4 6h16v15H4zM8 3v6M16 3v6M4 11h16']] as const).map(([id,label,path])=><a key={id} href={'#'+id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setMobileMore(false);setTab(id);}}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg><span>{label}</span></a>)}
- <button className={mobileMore||tab==='alerts'||tab==='settings'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More{alerts.length>0&&<sup className="mobile-alert-dot" aria-label={alerts.length+' alerts'}/>}</span></button>
+ <button className={mobileMore||tab==='settings'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span></button>
  </nav>
- {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#alerts" aria-current={tab==='alerts'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('alerts');}}>Alerts {alerts.length>0&&<span className="count">{alerts.length}</span>}</a><a href="#settings" aria-current={tab==='settings'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('settings');}}>⚙️ Settings</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
+ {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#settings" aria-current={tab==='settings'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('settings');}}>⚙️ Settings</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
 </div>;
 }
