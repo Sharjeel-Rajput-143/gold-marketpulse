@@ -35,7 +35,10 @@ export const MIN_CANDLES=60;
  */
 export function techSignal(asset:Asset,tf:Timeframe,candles:Candle[],provider:string,now=Date.now()):TechSignal{
  if(candles.length<MIN_CANDLES)throw Error(`Need ${MIN_CANDLES} candles, got ${candles.length}`);
- const closes=candles.map(c=>c.c);
+ const duration:Record<Timeframe,number>={'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'4h':14400000,'1d':86400000};
+ const closed=candles.filter(c=>c.t+duration[tf]<=now).sort((a,b)=>a.t-b.t);
+ if(closed.length<MIN_CANDLES)throw Error('Insufficient closed candles');
+ const closes=closed.map(c=>c.c);
  const emaFast=ema(closes,20).at(-1)!,emaSlow=ema(closes,50).at(-1)!;
  const r=rsi(closes),hist=macdHistogram(closes),price=closes.at(-1)!;
  const notes:string[]=[];let score=0;
@@ -48,5 +51,14 @@ export function techSignal(asset:Asset,tf:Timeframe,candles:Candle[],provider:st
   if(r<=30)notes.push('! RSI oversold, reversal risk');
  }
  if(hist>0){score++;notes.push('+ MACD histogram positive');}else if(hist<0){score--;notes.push('− MACD histogram negative');}
- return {asset,tf,direction:score>=2?'BULLISH':score<=-2?'BEARISH':'NEUTRAL',score,strength:Math.round(Math.abs(score)/3*100),price,rsi:r,emaFast,emaSlow,macdHist:hist,closes:closes.slice(-48),candles:candles.slice(-48),provider,at:new Date(now).toISOString(),notes};
+ const recent=closed.slice(-21,-1),last=closed.at(-1)!;
+ const atr=closed.slice(-14).reduce((sum,c,i,arr)=>sum+Math.max(c.h-c.l,i?Math.abs(c.h-arr[i-1].c):0,i?Math.abs(c.l-arr[i-1].c):0),0)/14;
+ const resistance=Math.max(...recent.map(c=>c.h)),support=Math.min(...recent.map(c=>c.l));
+ const fresh=now-(last.t+duration[tf])<duration[tf]*2;
+ const bullish=score===3&&price>resistance&&r!==null&&r<75&&atr>0&&fresh;
+ const bearish=score===-3&&price<support&&r!==null&&r>25&&atr>0&&fresh;
+ notes.push('Closed candles only; breakout and momentum confirmation required.');
+ if(!fresh)notes.push('! Stale candles: no directional setup.');
+ if(!bullish&&!bearish)notes.push('WAIT: no confirmed breakout with aligned momentum.');
+ return {asset,tf,direction:bullish?'BULLISH':bearish?'BEARISH':'NEUTRAL',score,strength:Math.round(Math.abs(score)/3*100),price,rsi:r,emaFast,emaSlow,macdHist:hist,closes:closes.slice(-48),candles:candles.slice(-48),provider,at:new Date(now).toISOString(),notes};
 }
