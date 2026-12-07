@@ -48,5 +48,5 @@ export function techSignal(asset:Asset,tf:Timeframe,candles:Candle[],provider:st
   if(r<=30)notes.push('! RSI oversold, reversal risk');
  }
  if(hist>0){score++;notes.push('+ MACD histogram positive');}else if(hist<0){score--;notes.push('− MACD histogram negative');}
- return {asset,tf,direction:score>=2?'BULLISH':score<=-2?'BEARISH':'NEUTRAL',score,strength:Math.round(Math.abs(score)/3*100),price,rsi:r,emaFast,emaSlow,macdHist:hist,closes:closes.slice(-48),provider,at:new Date(now).toISOString(),notes};
+ return {asset,tf,direction:score>=2?'BULLISH':score<=-2?'BEARISH':'NEUTRAL',score,strength:Math.round(Math.abs(score)/3*100),price,rsi:r,emaFast,emaSlow,macdHist:hist,closes:closes.slice(-48),candles:candles.slice(-48),provider,at:new Date(now).toISOString(),notes};
 }
