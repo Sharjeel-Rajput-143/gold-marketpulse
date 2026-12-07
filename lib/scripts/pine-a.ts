@@ -1,4 +1,4 @@
-/** TradingView Pine Script v6 sources for the MarketPulse strategies (part 1: M1 / M3). Plain text: shown and copied as-is. */
+/** TradingView Pine Script v6 sources for the Blue Shark Market Pulse strategies (part 1: M1 / M3). Plain text: shown and copied as-is. */
 const DRAW=`// ---- shared helper: draws entry / stop / take-profit areas for a hypothetical setup (analysis only, never an order)
 drawSetup(bool isLong, float entry, float stop, float tp1, float tp2, float tp3) =>
     int x2 = bar_index + zoneBars
@@ -13,12 +13,12 @@ drawSetup(bool isLong, float entry, float stop, float tp1, float tp2, float tp3)
     true
 `;
 const HEAD=(id:string,name:string,extra:string)=>`//@version=6
-// MarketPulse ${id}: ${name}
-// Generated from the MarketPulse Strategies module. EXPERIMENTAL and UNTESTED: parameters are proposals, not proven settings.
+// Blue Shark Market Pulse ${id}: ${name}
+// Generated from the Blue Shark Market Pulse Strategies module. EXPERIMENTAL and UNTESTED: parameters are proposals, not proven settings.
 // Analysis only: it draws hypothetical entry / stop / take-profit areas and never places orders.
 // Signals are evaluated only on COMPLETED candles (barstate.isconfirmed) and higher-timeframe values use the previous completed bar (no repainting).
 // The simulated cost below is a research assumption, NOT the live Exness spread. Chart data on TradingView differs from your Exness feed.
-indicator("MarketPulse ${id} ${name}", shorttitle="${id}", overlay=true, max_boxes_count=300, max_lines_count=300)
+indicator("Blue Shark Market Pulse ${id} ${name}", shorttitle="${id}", overlay=true, max_boxes_count=300, max_lines_count=300)
 ${extra}`;
 
 export const PINE_M101=HEAD('MP-M1-01','EMA 8/13/21 Pullback Scalper','// Use on a 1-minute chart.')+`
@@ -97,8 +97,8 @@ plot(m, "EMA medium", color.aqua)
 plot(s, "EMA slow", color.purple)
 plotshape(sigL, "Buy setup",  shape.triangleup,   location.belowbar, color.green, size=size.small, text="Buy")
 plotshape(sigS, "Sell setup", shape.triangledown, location.abovebar, color.red,   size=size.small, text="Sell")
-alertcondition(sigL, "MP-M1-01 Buy setup",  "MarketPulse MP-M1-01: confirmed bullish setup (hypothetical, not an order)")
-alertcondition(sigS, "MP-M1-01 Sell setup", "MarketPulse MP-M1-01: confirmed bearish setup (hypothetical, not an order)")
+alertcondition(sigL, "MP-M1-01 Buy setup",  "Blue Shark Market Pulse MP-M1-01: confirmed bullish setup (hypothetical, not an order)")
+alertcondition(sigS, "MP-M1-01 Sell setup", "Blue Shark Market Pulse MP-M1-01: confirmed bearish setup (hypothetical, not an order)")
 `;
 
 export const PINE_M103=HEAD('MP-M1-03','RSI & Stochastic Range Reversal','// Use on a 1-minute chart. Only active while the 5-minute market is ranging.')+`
@@ -172,8 +172,8 @@ plot(bbLow, "BB lower",  color.new(color.blue, 30))
 bgcolor(ranging ? color.new(color.gray, 94) : na, title="Ranging market (5-minute ADX below the limit)")
 plotshape(sigL, "Buy setup",  shape.triangleup,   location.belowbar, color.green, size=size.small, text="Buy")
 plotshape(sigS, "Sell setup", shape.triangledown, location.abovebar, color.red,   size=size.small, text="Sell")
-alertcondition(sigL, "MP-M1-03 Buy setup",  "MarketPulse MP-M1-03: confirmed bullish range reversal (hypothetical, not an order)")
-alertcondition(sigS, "MP-M1-03 Sell setup", "MarketPulse MP-M1-03: confirmed bearish range reversal (hypothetical, not an order)")
+alertcondition(sigL, "MP-M1-03 Buy setup",  "Blue Shark Market Pulse MP-M1-03: confirmed bullish range reversal (hypothetical, not an order)")
+alertcondition(sigS, "MP-M1-03 Sell setup", "Blue Shark Market Pulse MP-M1-03: confirmed bearish range reversal (hypothetical, not an order)")
 `;
 
 export const PINE_M301=HEAD('MP-M3-01','EMA 9/20/50 Momentum','// Use on a 3-minute chart.')+`
@@ -244,8 +244,8 @@ plot(m, "EMA medium", color.aqua)
 plot(s, "EMA slow", color.purple)
 plotshape(sigL, "Buy setup",  shape.triangleup,   location.belowbar, color.green, size=size.small, text="Buy")
 plotshape(sigS, "Sell setup", shape.triangledown, location.abovebar, color.red,   size=size.small, text="Sell")
-alertcondition(sigL, "MP-M3-01 Buy setup",  "MarketPulse MP-M3-01: confirmed bullish momentum setup (hypothetical, not an order)")
-alertcondition(sigS, "MP-M3-01 Sell setup", "MarketPulse MP-M3-01: confirmed bearish momentum setup (hypothetical, not an order)")
+alertcondition(sigL, "MP-M3-01 Buy setup",  "Blue Shark Market Pulse MP-M3-01: confirmed bullish momentum setup (hypothetical, not an order)")
+alertcondition(sigS, "MP-M3-01 Sell setup", "Blue Shark Market Pulse MP-M3-01: confirmed bearish momentum setup (hypothetical, not an order)")
 `;
 
 export const PINE_M303=HEAD('MP-M3-03','Supertrend & ADX Momentum','// Use on a 3-minute chart.')+`
@@ -297,8 +297,8 @@ plotshape(sigL, "Buy setup",  shape.triangleup,   location.belowbar, color.green
 plotshape(sigS, "Sell setup", shape.triangledown, location.abovebar, color.red,   size=size.small, text="Sell")
 plotshape(barstate.isconfirmed and flipDown and not sigS, "Supertrend flipped down (exit idea for longs)", shape.xcross, location.abovebar, color.new(color.gray, 20), size=size.tiny)
 plotshape(barstate.isconfirmed and flipUp and not sigL,   "Supertrend flipped up (exit idea for shorts)",  shape.xcross, location.belowbar, color.new(color.gray, 20), size=size.tiny)
-alertcondition(sigL, "MP-M3-03 Buy setup",  "MarketPulse MP-M3-03: confirmed bullish Supertrend setup (hypothetical, not an order)")
-alertcondition(sigS, "MP-M3-03 Sell setup", "MarketPulse MP-M3-03: confirmed bearish Supertrend setup (hypothetical, not an order)")
+alertcondition(sigL, "MP-M3-03 Buy setup",  "Blue Shark Market Pulse MP-M3-03: confirmed bullish Supertrend setup (hypothetical, not an order)")
+alertcondition(sigS, "MP-M3-03 Sell setup", "Blue Shark Market Pulse MP-M3-03: confirmed bearish Supertrend setup (hypothetical, not an order)")
 `;
 
 export const PINE_M304=HEAD('MP-M3-04','Bollinger & Keltner Volatility Squeeze','// Use on a 3-minute chart.')+`
@@ -372,8 +372,8 @@ bgcolor(sq and run >= minSq ? color.new(color.orange, 88) : na, title="Squeeze a
 plotshape(sigL, "Bullish breakout confirmed", shape.triangleup,   location.belowbar, color.green, size=size.small, text="Buy")
 plotshape(sigS, "Bearish breakout confirmed", shape.triangledown, location.abovebar, color.red,   size=size.small, text="Sell")
 plotshape(falseBreak, "False breakout", shape.xcross, location.abovebar, color.gray, size=size.tiny, text="False")
-alertcondition(sq and run == minSq, "MP-M3-04 Squeeze active", "MarketPulse MP-M3-04: a volatility squeeze is active (direction unknown)")
-alertcondition(sigL, "MP-M3-04 Bullish breakout", "MarketPulse MP-M3-04: confirmed bullish squeeze breakout (hypothetical, not an order)")
-alertcondition(sigS, "MP-M3-04 Bearish breakout", "MarketPulse MP-M3-04: confirmed bearish squeeze breakout (hypothetical, not an order)")
-alertcondition(falseBreak, "MP-M3-04 False breakout", "MarketPulse MP-M3-04: false breakout (closed beyond the range without confirmation)")
+alertcondition(sq and run == minSq, "MP-M3-04 Squeeze active", "Blue Shark Market Pulse MP-M3-04: a volatility squeeze is active (direction unknown)")
+alertcondition(sigL, "MP-M3-04 Bullish breakout", "Blue Shark Market Pulse MP-M3-04: confirmed bullish squeeze breakout (hypothetical, not an order)")
+alertcondition(sigS, "MP-M3-04 Bearish breakout", "Blue Shark Market Pulse MP-M3-04: confirmed bearish squeeze breakout (hypothetical, not an order)")
+alertcondition(falseBreak, "MP-M3-04 False breakout", "Blue Shark Market Pulse MP-M3-04: false breakout (closed beyond the range without confirmation)")
 `;
