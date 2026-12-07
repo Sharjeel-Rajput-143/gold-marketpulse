@@ -333,7 +333,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='news'&&<>
-   <PolymarketIntelligence/>
+   <PolymarketIntelligence events={data?.events??[]}/>
    {topArticle(5)}
   <article id="news">
    <div className="sectionhead"><div><h2>News intelligence <small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></h2><p>{data?`${filtered.length} headline${filtered.length===1?'':'s'}`:'Loading…'}{filtered.length!==(data?.news.length??0)?` of ${data?.news.length}`:''} · tags are rule-based per-asset reactions, not predictions</p></div>
