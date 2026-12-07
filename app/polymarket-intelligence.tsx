@@ -11,7 +11,7 @@ function Remaining({date,now}:{date:string|null;now:number}){
  return <strong aria-label="Time remaining">{days>0?days+'d ':''}{String(hours).padStart(2,'0')}:{String(minutes).padStart(2,'0')}:{String(secs).padStart(2,'0')}</strong>;
 }
 function topic(value:string){const s=value.toLowerCase();if(/\bfomc\b|federal reserve|fed rate|interest rate|rate cut|rate hike/.test(s))return 'rates';if(/\bcpi\b|consumer price|inflation/.test(s))return 'inflation';if(/\bnfp\b|non.farm|nonfarm|jobs report|payroll/.test(s))return 'jobs';if(/unemployment/.test(s))return 'unemployment';if(/\bppi\b|producer price/.test(s))return 'ppi';return null;}
-function matchRelease(m:Market,events:Event[]){const kind=topic(m.question);if(!kind)return null;const candidates=events.filter(e=>e.status==='upcoming'&&topic(e.title+' '+e.type)===kind&&Date.parse(e.time)>Date.now());if(!candidates.length)return null;const dated=candidates.filter(e=>e.timePrecision==='datetime');return (dated.length?dated:candidates).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time))[0];}
+function matchRelease(m:Market,events:Event[]){const kind=topic(m.question);if(!kind)return null;const candidates=events.filter(e=>e.status==='upcoming'&&topic(e.title+' '+e.type)===kind&&Date.parse(e.time)>Date.now());if(!candidates.length)return null;const marketEnd=m.endDate?Date.parse(m.endDate):NaN;const dated=candidates.filter(e=>e.timePrecision==='datetime'&&Number.isFinite(Date.parse(e.time)));if(!Number.isFinite(marketEnd)||!dated.length)return null;const nearest=dated.map(e=>({e,delta:Math.abs(Date.parse(e.time)-marketEnd)})).sort((a,b)=>a.delta-b.delta)[0];return nearest&&nearest.delta<=72*60*60*1000?nearest.e:null;}
 export default function PolymarketIntelligence({events=[]}:{events?:Event[]}){
  const [state,setState]=useState<Response|null>(null),[now,setNow]=useState(Date.now()),[loading,setLoading]=useState(true);
  useEffect(()=>{
@@ -31,6 +31,6 @@ export default function PolymarketIntelligence({events=[]}:{events?:Event[]}){
    <div className="badges">{m.outcomes.map(o=><span key={o.name} className="badge">{o.name}: {o.probability===null?'N/A':(o.probability*100).toFixed(1)+'%'}</span>)}</div>
    <small>Volume: {m.volume===null?'N/A':'$'+Math.round(m.volume).toLocaleString('en-US')} · Liquidity: {m.liquidity===null?'N/A':'$'+Math.round(m.liquidity).toLocaleString('en-US')}</small>
   </div>})}
-  <p className="muted">These are market-implied expectations, not verified economic forecasts or automatic BUY/SELL signals. When an official economic release is matched, its countdown takes priority. Topic matching is approximate; verify the event before trading.</p>
+  <p className="muted">These are market-implied expectations, not verified economic forecasts or automatic BUY/SELL signals. When an official economic release is matched, its countdown takes priority. A release countdown is shown only when the topic matches and the market end date is within 72 hours of a confirmed release time; otherwise the market closing countdown is shown. Verify the event before trading.</p>
  </article>;
 }
