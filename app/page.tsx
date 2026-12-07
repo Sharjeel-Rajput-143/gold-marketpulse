@@ -208,6 +208,7 @@ export default function Dashboard(){
  const [source,setSource]=useState('ALL'),[query,setQuery]=useState(''),[limit,setLimit]=useState(PAGE);
  const [tf,setTf]=useState<Timeframe>('1h');
  const [tab,setTabState]=useState<Tab>('overview');
+ const [marketAsset,setMarketAsset]=useState<'GOLD'|'BTC'>('GOLD');
  const [mobileMore,setMobileMore]=useState(false);
  useEffect(()=>{if(!mobileMore)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setMobileMore(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[mobileMore]);
  const setTab=useCallback((t:Tab)=>{setTabState(t);history.replaceState(null,'','#'+t);window.scrollTo({top:0});},[]);
@@ -351,9 +352,11 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='markets'&&<>
+  <section className="market-switch" aria-label="Choose market">{(['GOLD','BTC'] as const).map(asset=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{asset==='GOLD'?'🥇':'₿'}</span><span><strong>{asset==='GOLD'?'Gold':'Bitcoin'}</strong><small>{asset==='GOLD'?'XAU/USD':'BTC/USD'}</small></span><span className="market-check" aria-hidden="true">{marketAsset===asset?'✓':''}</span></button>)}</section>
+  <div className="market-heading"><h2>{marketAsset==='GOLD'?'Gold market':'Bitcoin market'}</h2><p>Live reference price, technical trend and news sentiment for the selected asset.</p></div>
   <div className="tfbar" role="tablist" aria-label="Timeframe"><small>TIMEFRAME</small>{TIMEFRAMES.map(t=><button key={t} role="tab" aria-selected={tf===t} className={tf===t?'active':''} onClick={()=>setTf(t)}>{TF_LABEL[t]}</button>)}</div>
 
-  <section className="two" id="signals">{(['BTC','GOLD'] as const).map(asset=>{
+  <section className="market-detail" id="signals">{[marketAsset].map(asset=>{
    const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset),cur=techFor(asset,tf);
    const all=TIMEFRAMES.map(t=>techFor(asset,t)).filter((i):i is TechSignal=>!!i&&isOk(i));
    const bull=all.filter(i=>i.direction==='BULLISH').length,bear=all.filter(i=>i.direction==='BEARISH').length;
@@ -362,7 +365,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
     <p>{asset==='BTC'?'BTC/USD':'XAU/USD'} reference price. Exness quotes can differ slightly (spread and feed).</p>
 
-    <div className="techhead"><strong>Technical · {TF_LABEL[tf]}</strong>
+    <div className="techhead"><strong>Technical trend · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
     </div>
     {cur&&isOk(cur)&&<><Sparkline values={cur.closes}/><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
