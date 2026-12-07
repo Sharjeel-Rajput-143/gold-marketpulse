@@ -225,7 +225,7 @@ export default function Dashboard(){
   seen.current.add(id);
   setAlerts(old=>[{id,title,at:new Date().toISOString(),...extra},...old].slice(0,100));
   persistSeen();play(toneFor(id,extra));
-  if('Notification'in window&&Notification.permission==='granted')new Notification('MarketPulse',{body:title});
+  if('Notification'in window&&Notification.permission==='granted')new Notification('Blue Shark Market Pulse',{body:title});
  }
 
  async function refresh(){
