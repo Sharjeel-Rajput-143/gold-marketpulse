@@ -10,7 +10,7 @@ async function failure(r:Response,stage:string){
 }
 async function check():Promise<Record<string,unknown>>{
  const api=process.env.EXNESS_LIVE_API_KEY?.trim(),secret=process.env.EXNESS_LIVE_API_SECRET?.trim(),account=process.env.EXNESS_LIVE_ACCOUNT_ID?.trim(),gateway=process.env.EXNESS_GATEWAY_URL?.trim();
- if(!api||!secret||!account||!gateway)return {ok:false,stage:'configuration',reason:'Missing server configuration'};
+ if(!api||!secret||!account||!gateway)return {ok:false,stage:'configuration',reason:'Missing server configuration',missing:Object.entries({EXNESS_LIVE_API_KEY:api,EXNESS_LIVE_API_SECRET:secret,EXNESS_LIVE_ACCOUNT_ID:account,EXNESS_GATEWAY_URL:gateway}).filter(([,value])=>!value).map(([name])=>name)};
  let stage='key';
  try{
  const key=/^[a-f0-9]{128}$/i.test(secret)?createPrivateKey({key:Buffer.concat([Buffer.from('302e020100300506032b657004220420','hex'),Buffer.from(secret.slice(0,64),'hex')]),format:'der',type:'pkcs8'}):createPrivateKey(secret.replace(/\\n/g,'\n'));
