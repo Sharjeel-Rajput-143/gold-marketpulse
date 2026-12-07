@@ -350,7 +350,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  <main id="overview" className={tab==='news'?'news-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
    </header>
-  <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
+  
   {error&&<p className="warning">Could not reach the server ({error}). Showing the last saved data.</p>}
 
 
