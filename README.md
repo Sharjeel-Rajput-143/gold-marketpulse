@@ -1,4 +1,4 @@
-# MarketPulse
+# Blue Shark Market Pulse
 
 Decision-support dashboard for **BTC/USD** and **XAU/USD**: collects market data, official economic calendars and financial news from approved free sources, scores headlines separately for BTC and Gold with a transparent rule engine, and shows rule-based technical signals on several timeframes. **Not financial advice, not a validated forecasting model, no trade execution.**
 
@@ -36,7 +36,7 @@ A multi-strategy scanner for BTC and Gold across M1, M3, M5, M15, M30, H1, H4, D
 - **Nothing is backtested or shown to be profitable.** Backtesting is not built; forward-testing only records signals when someone loads the page (late discoveries are flagged "recorded late"). Signal strength is the share of a strategy's own conditions met, and the consensus score is an unvalidated evidence score, not a probability.
 - Paper history lives in `data/strategies-signals.json` locally and in server memory on Vercel (lost on restart, not shared).
 
-## M1, M3 and weekly strategies (MarketPulse)
+## M1, M3 and weekly strategies (Blue Shark Market Pulse)
 
 Twelve additional strategies sit beside the Exness / TradingView / research ones (none was removed): `MP-M1-01…04` (EMA pullback, VWAP reclaim, RSI+Stochastic range reversal, micro liquidity sweep), `MP-M3-01…04` (EMA momentum, 3-minute opening-range breakout, Supertrend+ADX, Bollinger/Keltner squeeze) and `MP-W1-01…04` (30-week stage analysis, weekly EMA 10/20/40, weekly Donchian breakout, weekly time-series momentum). Code: `lib/strategies/mp.ts`, `lib/strategies/weekly.ts`.
 
