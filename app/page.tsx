@@ -187,6 +187,17 @@ function NotifPanel({sound,onSound,onTest,notif,onNotif}:{sound:boolean;onSound:
    <div><strong>Desktop notifications</strong><p>{notif==='granted'?'On: pop-ups appear even when this tab is in the background.':notif==='denied'?'Blocked: allow notifications for this site in your browser settings, then reload.':notif==='unsupported'?'Not supported in this browser.':'Off: allow them to get pop-ups when this tab is in the background.'}</p>{notif==='default'&&<button onClick={onNotif}>Enable</button>}</div></div>
   <p className="muted">Alerts only run while this page is open. Background tabs may be delayed by your browser, and nothing runs once the page is closed.</p></article>;
 }
+function CandleChart({signal}:{signal:TechSignal}){
+ const rows=(signal.candles??[]).filter(c=>[c.t,c.o,c.h,c.l,c.c].every(Number.isFinite)&&c.h>=Math.max(c.o,c.c)&&c.l<=Math.min(c.o,c.c)).slice(-32);
+ if(!rows.length)return <p className="muted">Candlestick data loading…</p>;
+ const high=Math.max(...rows.map(c=>c.h)),low=Math.min(...rows.map(c=>c.l)),span=high-low||Math.max(high*.001,1),pad=span*.08;
+ const y=(v:number)=>10+(high+pad-v)/(span+2*pad)*120;
+ const step=290/rows.length;
+ return <figure className="candle-chart" style={{margin:0,minWidth:0}}><svg viewBox="0 0 360 158" width="100%" role="img" aria-label={signal.asset+' '+signal.tf+' OHLC candlestick chart'}>
+ {[0,.5,1].map(f=>{const v=high-span*f;return <g key={f}><line x1="4" x2="294" y1={y(v)} y2={y(v)} stroke="currentColor" opacity=".15" strokeDasharray="3 4"/><text x="300" y={y(v)+3} fill="currentColor" fontSize="9">{v.toLocaleString('en-US',{maximumFractionDigits:2})}</text></g>})}
+ {rows.map((c,i)=>{const x=4+step*(i+.5),color=c.c>=c.o?'#16a879':'#e05260';return <g key={c.t}><title>{new Date(c.t).toISOString()} · O {c.o.toFixed(2)} H {c.h.toFixed(2)} L {c.l.toFixed(2)} C {c.c.toFixed(2)}</title><line x1={x} x2={x} y1={y(c.h)} y2={y(c.l)} stroke={color} strokeWidth="1.2"/><rect x={x-step*.31} y={Math.min(y(c.o),y(c.c))} width={step*.62} height={Math.max(1,Math.abs(y(c.o)-y(c.c)))} fill={color}/></g>})}
+ <text x="4" y="151" fontSize="9" fill="currentColor">{new Date(rows[0].t).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Karachi'})}</text><text x="294" y="151" textAnchor="end" fontSize="9" fill="currentColor">{new Date(rows[rows.length-1].t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Karachi'})}</text></svg><figcaption className="muted" style={{fontSize:11}}>{signal.tf.toUpperCase()} · {signal.asset==='GOLD'?'PAXG gold proxy':'BTC reference candles'} · PKT</figcaption></figure>;
+}
 function Sparkline({values}:{values:number[]}){
  if(values.length<2)return null;
  const min=Math.min(...values),max=Math.max(...values),span=max-min||1;
@@ -344,7 +355,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    const bull=available.filter(i=>i.direction==='BULLISH').length,bear=available.filter(i=>i.direction==='BEARISH').length;
    return <article key={asset} className="overview-asset"><div className="overview-asset-head"><span className="market-symbol">{asset==='GOLD'?'🥇':'₿'}</span><div><h3>{asset==='GOLD'?'Gold':'Bitcoin'}</h3><small>{asset==='GOLD'?'XAU/USD':'BTC/USD'}</small></div></div>
    <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
-   {cur&&isOk(cur)&&<Sparkline values={cur.closes}/>}
+   {cur&&isOk(cur)&&<CandleChart signal={cur}/>}
    <div className="overview-metrics"><div><small>Technical trend · 1H</small><strong className={cls(cur&&isOk(cur)?cur.direction:undefined)}>{cur&&isOk(cur)?cur.direction:'Unavailable'}</strong></div><div><small>News sentiment</small><strong className={cls(signal?.direction)}>{signal?.direction??'Waiting'}</strong></div></div>
    {available.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={available.length}/><small>{bull} bullish · {bear} bearish · {available.length-bull-bear} neutral</small></>}
    <button className="overview-open" onClick={()=>{setMarketAsset(asset);setTf('1h');setTab('markets');}}>View {asset==='GOLD'?'Gold':'Bitcoin'} analysis →</button></article>;
@@ -372,7 +383,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <div className="techhead"><strong>Technical trend · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
     </div>
-    {cur&&isOk(cur)&&<><Sparkline values={cur.closes}/><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
+    {cur&&isOk(cur)&&<><CandleChart signal={cur}/><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
 
     <div className="matrix" aria-label="All timeframes">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')+(tf===t?' active':'')} onClick={()=>setTf(t)}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
     {all.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={all.length}/><p title="Confluence = how many timeframes agree. More agreement means a clearer picture.">Timeframes agreeing: {bull} bullish · {bear} bearish · {all.length-bull-bear} neutral of {all.length}</p></>}
