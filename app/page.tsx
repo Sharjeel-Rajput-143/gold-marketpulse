@@ -337,18 +337,22 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
 
 {tab==='settings'&&<article className="settings-panel"><h2>Preferences</h2><p>Manage your Blue Shark experience.</p><div className="settings-row"><div><strong>Appearance</strong><p>Switch between light and dark themes.</p></div><ThemeToggle/></div><div className="settings-row"><div><strong>Sound</strong><p>Play a sound when a new alert arrives.</p></div><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button></div><div className="settings-row"><div><strong>Desktop notifications</strong><p>Receive browser notifications when supported.</p></div><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Desktop alerts: on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable desktop alerts'}</button></div></article>}
   {tab==='overview'&&<>
-   <Glance data={data} tech={tech} now={now}/>
-   <section className="two">{(['BTC','GOLD'] as const).map(asset=>{
-    const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset);
-    return <article key={asset} className="mini">
-     <small>{asset==='BTC'?'₿ BITCOIN / USD':'◆ GOLD / USD'}</small>
-     <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
-     <div className="matrix" aria-label="Technical signal by timeframe (click for details)" title="Click a timeframe for full analysis">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')} onClick={()=>{setTf(t);setTab('markets');}}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
-     <p className={cls(s?.direction)}>Headline signal: {s?.direction??'WAITING'} · {s?.strength??0}/100 <span className="muted">({s?.itemsUsed??0} stories)</span></p>
-    </article>;})}</section>
-   {topLatest(3)}
-   <CalendarTable compact events={data?.events??[]} onMore={()=>setTab('calendar')}/>
-   <AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/>
+  <div className="overview-intro"><h2>Market snapshot</h2><p>Gold and Bitcoin at a glance · automatically updated</p></div>
+  <section className="overview-assets" aria-label="Market snapshots">{(['GOLD','BTC'] as const).map(asset=>{
+   const q=data?.quotes.find(q=>q.asset===asset),signal=data?.signals.find(s=>s.asset===asset),cur=techFor(asset,'1h');
+   const available=TIMEFRAMES.map(t=>techFor(asset,t)).filter((i):i is TechSignal=>!!i&&isOk(i));
+   const bull=available.filter(i=>i.direction==='BULLISH').length,bear=available.filter(i=>i.direction==='BEARISH').length;
+   return <article key={asset} className="overview-asset"><div className="overview-asset-head"><span className="market-symbol">{asset==='GOLD'?'🥇':'₿'}</span><div><h3>{asset==='GOLD'?'Gold':'Bitcoin'}</h3><small>{asset==='GOLD'?'XAU/USD':'BTC/USD'}</small></div></div>
+   <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
+   {cur&&isOk(cur)&&<Sparkline values={cur.closes}/>}
+   <div className="overview-metrics"><div><small>Technical trend · 1H</small><strong className={cls(cur&&isOk(cur)?cur.direction:undefined)}>{cur&&isOk(cur)?cur.direction:'Unavailable'}</strong></div><div><small>News sentiment</small><strong className={cls(signal?.direction)}>{signal?.direction??'Waiting'}</strong></div></div>
+   {available.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={available.length}/><small>{bull} bullish · {bear} bearish · {available.length-bull-bear} neutral</small></>}
+   <button className="overview-open" onClick={()=>{setMarketAsset(asset);setTf('1h');setTab('markets');}}>View {asset==='GOLD'?'Gold':'Bitcoin'} analysis →</button></article>;
+  })}</section>
+  <div className="overview-quick" aria-label="Quick navigation"><button onClick={()=>setTab('news')}>📰 Economic news <span>→</span></button><button onClick={()=>setTab('calendar')}>📅 Calendar <span>→</span></button><button onClick={()=>setTab('alerts')}>🔔 Alerts ({alerts.length}) <span>→</span></button></div>
+  <CalendarTable compact events={data?.events??[]} onMore={()=>setTab('calendar')}/>
+  {topLatest(3)}
+  <AlertsTable compact alerts={alerts} onClear={()=>setAlerts([])} now={now} onMore={()=>setTab('alerts')}/>
   </>}
 
   {tab==='markets'&&<>
