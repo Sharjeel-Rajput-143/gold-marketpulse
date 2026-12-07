@@ -1,4 +1,5 @@
 'use client';
+import PolymarketIntelligence from './polymarket-intelligence';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {topNews} from '../lib/analysis';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
@@ -382,6 +383,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   {tab==='news'&&<>
    <UpcomingMacroNews events={data?.events??[]} loading={!data}/>
    {topArticle(5)}
+   <PolymarketIntelligence events={data?.events??[]}/>
   </>}
 
   {tab==='calendar'&&<CalendarTable events={data?.events??[]}/>}
