@@ -1,7 +1,7 @@
-/** Exness Terminal Indie (language v5) sources for the MarketPulse strategies, part 1: M1 / M3. Plain text: shown and copied as-is. */
+/** Exness Terminal Indie (language v5) sources for the Blue Shark Market Pulse strategies, part 1: M1 / M3. Plain text: shown and copied as-is. */
 const HEAD=(id:string,name:string,use:string)=>`# indie:lang_version = 5
-# MarketPulse ${id}: ${name}
-# Generated from the MarketPulse Strategies module. EXPERIMENTAL: parameters are proposals, not proven settings.
+# Blue Shark Market Pulse ${id}: ${name}
+# Generated from the Blue Shark Market Pulse Strategies module. EXPERIMENTAL: parameters are proposals, not proven settings.
 # ${use}
 # Analysis only: it plots hypothetical signals and levels and never places orders.
 # Evaluated on completed candles; higher-timeframe values use the previous completed candle (no repainting).
@@ -27,7 +27,7 @@ def Htf(self):
     return self.close[1], Ema.new(self.close, 50)[1]
 
 
-@indicator('MarketPulse MP-M1-01 EMA 8/13/21 Pullback Scalper', overlay_main_pane=True)
+@indicator('Blue Shark Market Pulse MP-M1-01 EMA 8/13/21 Pullback Scalper', overlay_main_pane=True)
 @param.int('fast_len', default=8, min=2, title='Fast EMA')
 @param.int('mid_len', default=13, min=2, title='Medium EMA')
 @param.int('slow_len', default=21, min=2, title='Slow EMA')
@@ -128,7 +128,7 @@ def Htf(self):
     return adx[1]
 
 
-@indicator('MarketPulse MP-M1-03 RSI & Stochastic Range Reversal', overlay_main_pane=True)
+@indicator('Blue Shark Market Pulse MP-M1-03 RSI & Stochastic Range Reversal', overlay_main_pane=True)
 @param.int('rsi_low', default=30, title='RSI oversold')
 @param.int('rsi_high', default=70, title='RSI overbought')
 @param.int('stoch_os', default=20, title='Stochastic oversold (overbought = 100 - this)')
@@ -228,7 +228,7 @@ def HtfH1(self):
     return self.close[1], Ema.new(self.close, 20)[1], Ema.new(self.close, 50)[1], adx[1]
 
 
-@indicator('MarketPulse MP-M3-01 EMA 9/20/50 Momentum', overlay_main_pane=True)
+@indicator('Blue Shark Market Pulse MP-M3-01 EMA 9/20/50 Momentum', overlay_main_pane=True)
 @param.int('fast_len', default=9, min=2, title='Fast EMA')
 @param.int('mid_len', default=20, min=2, title='Medium EMA')
 @param.int('slow_len', default=50, min=2, title='Slow EMA')
@@ -314,7 +314,7 @@ def HtfM15(self):
     return self.close[1], Ema.new(self.close, 20)[1], Ema.new(self.close, 50)[1]
 
 
-@indicator('MarketPulse MP-M3-03 Supertrend & ADX Momentum', overlay_main_pane=True)
+@indicator('Blue Shark Market Pulse MP-M3-03 Supertrend & ADX Momentum', overlay_main_pane=True)
 @param.int('atr_len', default=10, min=2, title='Supertrend ATR length')
 @param.float('factor', default=3.0, title='Supertrend multiplier')
 @param.int('adx_len', default=14, min=2, title='ADX / DI length')
@@ -379,7 +379,7 @@ from indie import indicator, param, plot, color, MainContext, Var
 from indie.algorithms import Ema, Rsi, Atr, Bb, Sma
 
 
-@indicator('MarketPulse MP-M3-04 Bollinger & Keltner Volatility Squeeze', overlay_main_pane=True)
+@indicator('Blue Shark Market Pulse MP-M3-04 Bollinger & Keltner Volatility Squeeze', overlay_main_pane=True)
 @param.int('min_sq', default=3, min=2, title='Minimum consecutive squeeze candles')
 @param.int('break_win', default=3, min=1, title='Breakout window after the squeeze ends (candles)')
 @param.int('rsi_bull', default=55, title='RSI above (long); short uses 100 - this')
