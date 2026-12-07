@@ -205,6 +205,8 @@ export default function Dashboard(){
  const [source,setSource]=useState('ALL'),[query,setQuery]=useState(''),[limit,setLimit]=useState(PAGE);
  const [tf,setTf]=useState<Timeframe>('1h');
  const [tab,setTabState]=useState<Tab>('overview');
+ const [mobileMore,setMobileMore]=useState(false);
+ useEffect(()=>{if(!mobileMore)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setMobileMore(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[mobileMore]);
  const setTab=useCallback((t:Tab)=>{setTabState(t);history.replaceState(null,'','#'+t);window.scrollTo({top:0});},[]);
  useEffect(()=>{
   const read=()=>{const h=location.hash.slice(1);if(TABS.some(x=>x[0]===h))setTabState(h as Tab);};
@@ -390,5 +392,11 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   {tab==='alerts'&&<><NotifPanel sound={sound} onSound={toggleSound} onTest={testSound} notif={notif} onNotif={enableNotifications}/><AlertsTable alerts={alerts} onClear={()=>setAlerts([])} now={now}/></>}
 
   <footer>Experimental rule-based signals (EMA/RSI/MACD and headline phrases), not calibrated predictions. Prices are public reference data for BTC/USD and XAU/USD, not the Exness feed, so your Exness chart can differ by spread. Technical signals are computed on Binance BTC/USDT and PAXG (gold token) candles, which can sit about 1% from Exness levels: use them for direction, not entry prices. Not investment advice.</footer>
- </main></div>;
+ </main>
+ <nav className="mobile-tabs" aria-label="Mobile navigation">
+ {([['overview','Home','M3 10l9-7 9 7v11h-6v-7H9v7H3z'],['markets','Markets','M3 20h18M5 15l5-5 4 3 6-8M16 5h4v4'],['news','News','M4 4h16v16H4zM8 8h8M8 12h8M8 16h5'],['calendar','Calendar','M4 6h16v15H4zM8 3v6M16 3v6M4 11h16']] as const).map(([id,label,path])=><a key={id} href={'#'+id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setMobileMore(false);setTab(id);}}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg><span>{label}</span></a>)}
+ <button className={mobileMore||tab==='alerts'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More{alerts.length>0&&<sup className="mobile-alert-dot" aria-label={alerts.length+' alerts'}/>}</span></button>
+ </nav>
+ {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#alerts" aria-current={tab==='alerts'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('alerts');}}>Alerts {alerts.length>0&&<span className="count">{alerts.length}</span>}</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
+</div>;
 }
