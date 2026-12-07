@@ -5,8 +5,8 @@ let cached:{at:number;result:Record<string,unknown>}|undefined;
 let pending:Promise<Record<string,unknown>>|undefined;
 async function failure(r:Response,stage:string){
  let code:number|undefined;
- try{const j=await r.json();const n=Number(j?.error?.code);if([1000,1001,1002].includes(n))code=n;}catch{}
- return {ok:false,stage,http:r.status,...(code!==undefined?{code,reason:({1000:'AUTH_INVALID_API_KEY',1001:'AUTH_INVALID_SIGNATURE',1002:'AUTH_PERMISSION_DENIED'} as Record<number,string>)[code]}:{reason:'Unclassified upstream error'})};
+ try{const j=await r.json();const n=Number(j?.code ?? j?.error?.code);if([1000,1001,1002].includes(n))code=n;}catch{}
+ return {ok:false,stage,http:r.status,checkedAt:new Date().toISOString(),responseType:(r.headers.get('content-type')||'').includes('json')?'json':'other',...(code!==undefined?{code,reason:({1000:'AUTH_INVALID_API_KEY',1001:'AUTH_INVALID_SIGNATURE',1002:'AUTH_PERMISSION_DENIED'} as Record<number,string>)[code]}:{reason:'Unclassified upstream error'})};
 }
 async function check():Promise<Record<string,unknown>>{
  const api=process.env.EXNESS_LIVE_API_KEY?.trim(),secret=process.env.EXNESS_LIVE_API_SECRET?.trim(),account=process.env.EXNESS_LIVE_ACCOUNT_ID?.trim(),gateway=process.env.EXNESS_GATEWAY_URL?.trim();
@@ -38,5 +38,5 @@ export async function GET(){
  pending??=check().then(result=>{cached={at:Date.now(),result};return result;}).finally(()=>{pending=undefined;});
  await pending;
  }
- return Response.json(cached!.result,{headers:{'Cache-Control':'public, s-maxage=300'}});
+ return Response.json(cached!.result,{headers:{'Cache-Control':'no-store'}});
 }
