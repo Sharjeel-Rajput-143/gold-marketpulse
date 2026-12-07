@@ -41,7 +41,7 @@ export default function OrderFlow(){
  useEffect(()=>{setD(null);void load();const t=setInterval(()=>{if(!document.hidden)void load();},5000);return()=>clearInterval(t);},[load]);
  useEffect(()=>{const t=setInterval(()=>setAge(d?Math.round((Date.now()-Date.parse(d.at))/1000):0),1000);return()=>clearInterval(t);},[d]);
  const w5=d?.flow.windows[0];
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
+ return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
   <nav>{[['Overview','overview'],['Markets & signals','markets'],['News','news'],['Calendar','calendar'],['Alerts','alerts']].map(([t,k])=><a key={k} href={'/#'+k}>{t}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow" className="active">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin/strategies">Strategy admin ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Hypothetical levels only<br/>No trading execution</div></aside>
  <main>
