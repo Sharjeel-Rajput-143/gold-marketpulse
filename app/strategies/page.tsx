@@ -173,7 +173,7 @@ function Card({c,d,i,open,onToggle,toggles,setToggles,onMute,isMuted}:{c:Strateg
      {c.recentPaper.length>0&&<div className="tablewrap"><table className="compact"><thead><tr><th>Signal (PKT)</th><th>Dir</th><th>Entry</th><th>Outcome</th></tr></thead><tbody>{c.recentPaper.map(p=><tr key={p.key}><td>{pkt(p.signalTime)}</td><td className={cls(p.direction)}>{p.direction==='BULLISH'?'Buy':'Sell'}</td><td className="num">{money(p.entry)}</td><td>{p.outcome==='open'?'open':p.outcome==='tp'?`TP (+${p.r}R)`:p.outcome==='sl'?'SL (−1R)':'expired'}{p.observedLate&&<small> · recorded late</small>}</td></tr>)}</tbody></table></div>}
      {r.history.length>0&&<><h4>Historical signals (latest {Math.min(8,r.history.length)}, from the loaded candles)</h4><div className="tablewrap"><table className="compact"><thead><tr><th>Candle (PKT)</th><th>Dir</th><th>Entry</th><th>Stop</th><th>TP1</th></tr></thead><tbody>{r.history.slice(-8).reverse().map(h=><tr key={h.time}><td>{pkt(h.time)}</td><td className={cls(h.direction)}>{h.direction==='BULLISH'?'Buy':'Sell'}</td><td className="num">{money(h.entry)}</td><td className="num">{money(h.stopLoss)}</td><td className="num">{money(h.takeProfit1)}</td></tr>)}</tbody></table></div></>}
      {c.platform==='MarketPulse'&&<Backtest asset={d.asset} tf={d.tf} id={c.id}/>}
-     {c.sources.length>0&&<><h4>Methodology references</h4><ul className="list">{c.sources.map(x=><li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener">{x.label}</a></li>)}</ul><p className="muted">References explain the general method. MarketPulse does not copy their code, and their win-rate claims are not evidence for these parameters.</p></>}
+     {c.sources.length>0&&<><h4>Methodology references</h4><ul className="list">{c.sources.map(x=><li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener">{x.label}</a></li>)}</ul><p className="muted">References explain the general method. Blue Shark Market Pulse does not copy their code, and their win-rate claims are not evidence for these parameters.</p></>}
      {c.sourceNote&&<p className="muted"><b>Source / verification:</b> {c.sourceNote}</p>}
     </div>}
    </>}
@@ -216,7 +216,7 @@ export default function Strategies(){
  const livePrice=live?.prices[asset]?.price??d?.price??null;
  const switchAsset=(a:Asset)=>{setAsset(a);setTf(DEFAULT_TF[a]);setOpen(null);};
 
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
+ return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
   <nav>{[['Overview','overview'],['Markets & signals','markets'],['News','news'],['Calendar','calendar'],['Alerts','alerts']].map(([t,id])=><a key={id} href={'/#'+id}>{t}</a>)}<a href="/strategies" className="active">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin/strategies">Strategy admin ↗</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Hypothetical levels only<br/>No trading execution</div></aside>
  <main>
@@ -259,7 +259,7 @@ export default function Strategies(){
      <select aria-label="Verification" value={fVer} onChange={e=>setFVer(e.target.value)}><option value="ALL">Any validation</option><option value="verified-port">Verified port</option></select>
      <select aria-label="Origin" value={fPlat} onChange={e=>setFPlat(e.target.value)}><option value="ALL">Custom + research</option><option value="custom">Custom (Exness / TradingView)</option><option value="research">Research-based</option></select>
      <label className="check"><input type="checkbox" checked={showOff} onChange={e=>setShowOff(e.target.checked)}/> Show {hidden} unavailable</label><label className="check"><input type="checkbox" checked={showOther} onChange={e=>setShowOther(e.target.checked)}/> Also show {otherTf} that run on other timeframes</label></div>
-    {d.newsWindowRules[d.tf]&&<p className="muted"><b>News window on {d.tf}:</b> MarketPulse strategies keep monitoring but are blocked {d.newsWindowRules[d.tf]!.before} min before and {d.newsWindowRules[d.tf]!.after} min after a high-impact release, until fresh candles close. {d.newsWindows[d.tf]?.blocked?<b className="down">Active now: {d.newsWindows[d.tf].info}.</b>:null}</p>}
+    {d.newsWindowRules[d.tf]&&<p className="muted"><b>News window on {d.tf}:</b> Blue Shark Market Pulse strategies keep monitoring but are blocked {d.newsWindowRules[d.tf]!.before} min before and {d.newsWindowRules[d.tf]!.after} min after a high-impact release, until fresh candles close. {d.newsWindows[d.tf]?.blocked?<b className="down">Active now: {d.newsWindows[d.tf].info}.</b>:null}</p>}
     <div className="stratgrid">{shown.map((c,ci)=><Card key={c.id} i={ci} c={c} d={d} open={open===c.id} onToggle={()=>setOpen(open===c.id?null:c.id)} toggles={toggles} setToggles={setToggles} isMuted={!!mute[c.id]} onMute={()=>{setMuted(c.id,!mute[c.id]);setMute(muted());}}/>)}
      {!shown.length&&<p>No strategies match these filters on {d.tf}.</p>}</div></article>
   </div>}
