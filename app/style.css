@@ -474,3 +474,35 @@ button.primary:disabled{opacity:.45;cursor:not-allowed}
  .matrix{grid-template-columns:repeat(2,minmax(0,1fr))}
  article{padding:10px}
 }
+
+/* Explicit mobile layout; no dependency on :has() support */
+.currency-picker{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.macro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
+.macro-card{min-width:0;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .shell>aside{position:static;padding:8px 10px;gap:4px}
+ .shell>aside nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:4px}
+ .shell>aside nav a{white-space:normal;justify-content:center;text-align:center;font-size:12px;padding:6px 3px;min-height:44px;line-height:1.2;overflow-wrap:anywhere}
+ .shell>main{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ .shell>main header{gap:8px;margin-bottom:12px}
+ .shell>main header .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .shell>main header .actions>*{min-width:0;max-width:100%;white-space:normal;font-size:12px;padding:8px 5px;min-height:44px}
+ .news-view header .actions{display:flex;flex-wrap:wrap}
+ .news-view header .actions>*{flex:1 1 42%;min-width:0}
+ .news-view .status{font-size:11px;margin-bottom:10px}
+ #upcoming-macro-news{padding:10px}
+ #upcoming-macro-news .currency-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #upcoming-macro-news .currency-picker button{width:100%;min-width:0;font-size:13px}
+ #upcoming-macro-news .macro-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #upcoming-macro-news .macro-card{padding:12px!important;gap:8px!important}
+ #upcoming-macro-news .macro-card .countdown{font-size:clamp(18px,6vw,26px)}
+ #upcoming-macro-news .macro-card .badges{gap:4px}
+ #upcoming-macro-news .macro-card .badge{font-size:11px;padding:4px 6px}
+ #upcoming-macro-news .sectionhead h2{font-size:18px;line-height:1.3;margin:4px 0}
+ #prediction-markets,.topnews{padding:12px;overflow-wrap:anywhere}
+ .news-view footer{font-size:11px}
+}
+@media(max-width:360px){
+ .shell>aside nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #upcoming-macro-news .currency-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
