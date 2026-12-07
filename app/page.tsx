@@ -74,7 +74,7 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  return <article className="topcard" id="upcoming-macro-news">
  <div className="sectionhead"><div><h2>🌐 Upcoming economic events</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div><span className="badge">{yearRows.length} scheduled</span></div>
  <div className="currency-picker">{['ALL',...Object.keys(currencies)].map(c=><button key={c} aria-pressed={currency===c} onClick={()=>setCurrency(c)} style={{border:currency===c?'2px solid #b58b38':'1px solid rgba(128,128,128,.4)',borderRadius:8,padding:'8px 12px',fontWeight:currency===c?700:400}}>{c==='ALL'?'🌐 All':currencies[c]+' '+c}</button>)}</div>
- <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>{currentYear}</small><small>Earliest first · Pakistan time</small></div>
+ <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>Earliest first · Pakistan time</small></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
  <div className="macro-grid">
  {yearRows.map(e=><section className="macro-card" key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
