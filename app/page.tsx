@@ -62,15 +62,19 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  const [ff,setFF]=useState<Event[]>([]),[ffError,setFFError]=useState(false);
  useEffect(()=>{let active=true;async function load(){try{const r=await fetch('/api/forexfactory');if(!r.ok)throw new Error('Calendar unavailable');const j=await r.json();if(!Array.isArray(j.events))throw new Error('Invalid calendar');if(active){setFF(j.events);setFFError(false);}}catch{if(active)setFFError(true);}}void load();const timer=setInterval(()=>void load(),900000);return()=>{active=false;clearInterval(timer);};},[]);
  const combined=[...ff,...events.filter(e=>!ff.some(f=>shortMacroName(f)===shortMacroName(e)&&Math.abs(Date.parse(f.time)-Date.parse(e.time))<60000))];
- const rows=combined.filter(e=>e.status==='upcoming'&&Number.isFinite(Date.parse(e.time))&&(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t)&&(e.impact==='HIGH'||/\b(FOMC|CPI|PPI|NFP|PCE|GDP)\b|payroll|consumer price|producer price|rate decision|jobless claims|unemployment|retail sales/i.test(e.title+' '+e.type))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+ const groups=['FOMC','CPI','Core CPI','PPI','Core PPI','NFP','PCE','Core PCE','GDP','Retail Sales','Trade Balance','Jobless Claims'];
+ const rows=combined.filter(e=>e.status==='upcoming'&&Number.isFinite(Date.parse(e.time))&&(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+ const groupOf=(e:Event)=>{const n=shortMacroName(e);if(/^FOMC/.test(n))return 'FOMC';if(/trade balance/i.test(e.title))return 'Trade Balance';if(/initial claims|initial jobless|unemployment claims/i.test(e.title))return 'Jobless Claims';return n.replace(/ (MoM|YoY)$/,'');};
  return <article className="topcard" id="upcoming-macro-news">
  <div className="sectionhead"><div><h2>Upcoming high-impact economic news</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
- {loading&&!ff.length?<Skeleton lines={3}/>:!rows.length?<p>No upcoming major releases available from the calendar feed. Check Calendar or Operations for source status.</p>:rows.slice(0,12).map((e,i)=><div className="item" key={e.id}>
- <div className="sectionhead"><div><small>{dayBadge(e,t)} {i===0&&<span className="badge next">NEXT</span>} <span className={'imp '+e.impact}>{e.impact}</span> · {e.timePrecision==='date'?new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'}):fmt(e.time)}{e.sourceIds.includes('forexfactory')?' · Forex Factory':''}{e.stale?' · STALE':''}</small><h3 title={e.title}>{e.url?<a href={e.url} target="_blank" rel="noreferrer" aria-label={e.title}>{shortMacroName(e)} ↗</a>:shortMacroName(e)}</h3></div><EventCountdown e={e} t={t}/></div>
- <small>Previous: {na(e.previous)} · Forecast: {na(e.forecast)} · Actual: {na(e.actual)}</small>
- {EVENT_WHY[e.type]&&<p className="muted">{EVENT_WHY[e.type]}</p>}
- </div>)}
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,220px),1fr))',gap:12}}>
+ {groups.map(name=>{const matches=rows.filter(e=>groupOf(e)===name);const e=matches[0];const variants=e?matches.filter(x=>Math.abs(Date.parse(x.time)-Date.parse(e.time))<60000):[];return <section key={name} style={{border:'1px solid currentColor',borderRadius:10,padding:12,minWidth:0}}>
+ <div className="sectionhead"><h3>{name}</h3><span className="badge">BTC · GOLD · USD</span></div>
+ {e?<><small>{dayBadge(e,t)} <span className={'imp '+e.impact}>{e.impact}</span> · {e.timePrecision==='date'?new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'}):fmt(e.time)}</small><div><EventCountdown e={e} t={t}/></div>
+ {variants.map(v=><div key={v.id} className="item"><small>{v.url?<a href={v.url} title={v.title} target="_blank" rel="noreferrer">{shortMacroName(v)} ↗</a>:shortMacroName(v)} · {v.sourceIds.includes('forexfactory')?'Forex Factory':'Calendar'}{v.stale?' · STALE':''}</small><small>Previous: {na(v.previous)} · Forecast: {na(v.forecast)}</small></div>)}</>:<p className="muted">{loading?'Checking calendar…':'Next release date unavailable'}</p>}
+ </section>;})}
+ </div>
  <p className="muted">Calendar releases are independent of Polymarket. Missing forecasts and release times are not estimated.</p><a href="#calendar">View full economic calendar →</a>
  </article>;
 }
