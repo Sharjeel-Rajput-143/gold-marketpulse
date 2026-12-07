@@ -506,3 +506,23 @@ button.primary:disabled{opacity:.45;cursor:not-allowed}
  .shell>aside nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  #upcoming-macro-news .currency-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* App-style primary navigation on compact screens */
+.mobile-tabs,.mobile-more,.mobile-menu-backdrop{display:none}
+@media(max-width:850px){
+ .shell>aside{position:static;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}
+ .shell>aside>nav{display:none}
+ .shell>main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .shell>.mobile-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;z-index:80;bottom:0;left:0;right:0;margin:0;gap:0;padding:5px max(4px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--border);box-shadow:0 -5px 24px #0002;overflow:visible}
+ .mobile-tabs>a,.mobile-tabs>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:58px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:11px;line-height:1.2;text-align:center;white-space:nowrap}
+ .mobile-tabs>a.active,.mobile-tabs>button.active{color:var(--accent);background:var(--active-bg);font-weight:700}
+ .mobile-tabs span{position:relative}
+ .mobile-alert-dot{display:block;position:absolute;width:7px;height:7px;right:-7px;top:-2px;border-radius:50%;background:var(--red)}
+ .mobile-menu-backdrop{display:block;position:fixed;inset:0;z-index:70;border:0;border-radius:0;background:#0008}
+ .mobile-more{display:grid;position:fixed;z-index:75;bottom:calc(78px + env(safe-area-inset-bottom));left:10px;right:10px;max-width:440px;margin:auto;gap:4px;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--panel);box-shadow:0 12px 40px #0005;max-height:calc(100dvh - 110px - env(safe-area-inset-bottom));overflow:auto}
+ .mobile-more-heading{display:flex;justify-content:space-between;align-items:center;padding:0 4px 6px}
+ .mobile-more a{display:flex;align-items:center;justify-content:space-between;padding:12px;min-height:48px;border-radius:8px;background:var(--panel-alt)}
+ .mobile-more a[aria-current=page]{color:var(--accent);background:var(--active-bg)}
+ .soundgate{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+@media(max-width:350px){.mobile-tabs>a,.mobile-tabs>button{font-size:10px}}
