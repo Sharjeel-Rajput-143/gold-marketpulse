@@ -63,31 +63,29 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  useEffect(()=>{let active=true;async function load(){try{const r=await fetch('/api/forexfactory');if(!r.ok)throw new Error('Calendar unavailable');const j=await r.json();if(!Array.isArray(j.events))throw new Error('Invalid calendar');if(active){setFF(j.events);setFFError(false);}}catch{if(active)setFFError(true);}}void load();const timer=setInterval(()=>void load(),900000);return()=>{active=false;clearInterval(timer);};},[]);
  const [currency,setCurrency]=useState('ALL'),[impactFilter,setImpactFilter]=useState('HIGH');
  const pairs:Record<string,string[]>={USD:['EUR/USD','GBP/USD','USD/JPY','USD/CAD','XAU/USD','BTC/USD'],EUR:['EUR/USD','EUR/GBP','EUR/JPY'],GBP:['GBP/USD','EUR/GBP','GBP/JPY'],JPY:['USD/JPY','EUR/JPY','GBP/JPY'],CAD:['USD/CAD','CAD/JPY'],AUD:['AUD/USD','AUD/JPY','AUD/NZD'],NZD:['NZD/USD','AUD/NZD'],CHF:['USD/CHF','EUR/CHF'],CNY:['USD/CNH']};
- const combined=[...ff,...events.filter(e=>!ff.some(f=>f.currency===e.currency&&shortMacroName(f)===shortMacroName(e)&&Math.abs(Date.parse(f.time)-Date.parse(e.time))<60000))];
- const groups=['FOMC','CPI','Core CPI','PPI','Core PPI','NFP','PCE','Core PCE','GDP','Retail Sales','Trade Balance','Jobless Claims'];
- const rows=combined.filter(e=>e.status==='upcoming'&&Number.isFinite(Date.parse(e.time))&&(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
- const groupOf=(e:Event)=>{const n=shortMacroName(e);if(/^FOMC/.test(n))return 'FOMC';if(/trade balance/i.test(e.title))return 'Trade Balance';if(/initial claims|initial jobless|unemployment claims/i.test(e.title))return 'Jobless Claims';return n.replace(/ (MoM|YoY)$/,'');};
- const usdRows=rows.filter(e=>e.currency==='USD');
- const visible=rows.filter(e=>(currency==='ALL'||e.currency===currency)&&(impactFilter==='ALL'||e.impact===impactFilter));
- const nextTime=(name:string)=>{const e=usdRows.find(x=>groupOf(x)===name);return e?Date.parse(e.time):Infinity;};
- const orderedGroups=[...groups].sort((a,b)=>nextTime(a)-nextTime(b));
- const extra=visible;
+ const currencies:Record<string,string>={USD:'🇺🇸 $',EUR:'🇪🇺 €',GBP:'🇬🇧 £',JPY:'🇯🇵 ¥',CAD:'🇨🇦 C$',AUD:'🇦🇺 A$',NZD:'🇳🇿 NZ$',CHF:'🇨🇭 Fr',CNY:'🇨🇳 ¥'};
+ const scheduled=(e:Event)=>e.status==='upcoming'&&e.timePrecision==='datetime'&&Number.isFinite(Date.parse(e.time))&&Date.parse(e.time)>t;
+ const combined=[...ff.filter(scheduled),...events.filter(scheduled).filter(e=>!ff.some(f=>scheduled(f)&&f.currency===e.currency&&shortMacroName(f)===shortMacroName(e)&&Math.abs(Date.parse(f.time)-Date.parse(e.time))<60000))];
+ const visible=combined.filter(e=>(currency==='ALL'||e.currency===currency)&&(impactFilter==='ALL'||e.impact===impactFilter)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
  const next=visible[0];
  return <article className="topcard" id="upcoming-macro-news">
- <div className="sectionhead"><div><h2>Upcoming high-impact economic news</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div></div>
- <div className="filters"><select aria-label="Currency" value={currency} onChange={e=>setCurrency(e.target.value)}><option value="ALL">All currencies</option>{Object.keys(pairs).map(c=><option key={c}>{c}</option>)}</select><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">High impact</option><option value="ALL">All available impacts</option></select><small>{visible.length} upcoming events</small></div>
- {next&&<div className="item" style={{border:'1px solid #b58b38',borderRadius:12,padding:14,margin:'12px 0'}}><small>NEXT RELEASE · {next.currency} · {next.impact}</small><h2>{shortMacroName(next)}</h2><EventCountdown e={next} t={t}/><small>{next.timePrecision==='date'?'Date only: '+next.time.slice(0,10):fmt(next.time)}</small></div>}
+ <div className="sectionhead"><div><h2>🌐 Upcoming economic events</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div><span className="badge">{visible.length} scheduled</span></div>
+ <div style={{display:'flex',flexWrap:'wrap',gap:8,margin:'12px 0'}}>{['ALL',...Object.keys(currencies)].map(c=><button key={c} aria-pressed={currency===c} onClick={()=>setCurrency(c)} style={{border:currency===c?'2px solid #b58b38':'1px solid rgba(128,128,128,.4)',borderRadius:8,padding:'8px 12px',fontWeight:currency===c?700:400}}>{c==='ALL'?'🌐 All':currencies[c]+' '+c}</button>)}</div>
+ <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>Earliest first · Pakistan time</small></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
- {(currency==='ALL'||currency==='USD')&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,220px),1fr))',gap:12}}>
- {orderedGroups.map(name=>{const matches=usdRows.filter(e=>groupOf(e)===name);const e=matches[0];const variants=e?matches.filter(x=>Math.abs(Date.parse(x.time)-Date.parse(e.time))<60000):[];return <section key={name} style={{border:'1px solid rgba(128,128,128,.28)',borderRadius:10,padding:12,minWidth:0}}>
- <div className="sectionhead"><h3>{name} {e&&next?.id===e.id&&<span className="badge next">NEXT</span>}</h3><span className="badge">BTC · GOLD · USD</span></div>
- {e?<><small>{dayBadge(e,t)} <span className={'imp '+e.impact}>{e.impact}</span> · {e.timePrecision==='date'?new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'}):fmt(e.time)}</small><div><EventCountdown e={e} t={t}/></div>
- {variants.map(v=><div key={v.id} className="item"><small>{v.url?<a href={v.url} title={v.title} target="_blank" rel="noreferrer">{shortMacroName(v)} ↗</a>:shortMacroName(v)} · {v.sourceIds.includes('forexfactory')?'Forex Factory':'Calendar'}{v.stale?' · STALE':''}</small><small>Previous: {na(v.previous)} · Forecast: {na(v.forecast)}</small></div>)}</>:<p className="muted">{loading?'Checking calendar…':'Next release date unavailable'}</p>}
- </section>;})}
- </div>}
- <div className="sectionhead"><h3>Global economic calendar</h3><small>Earliest first</small></div>
- {extra.length?extra.map(e=><div className="item" key={e.id}><div className="sectionhead"><div><small><span className="badge">{e.currency}</span> {dayBadge(e,t)} {next?.id===e.id&&<span className="badge next">NEXT</span>} <span className={'imp '+e.impact}>{e.impact}</span> · {e.timePrecision==='date'?e.time.slice(0,10):fmt(e.time)}</small><a href={e.url} target="_blank" rel="noreferrer">{shortMacroName(e)} ↗</a></div><EventCountdown e={e} t={t}/></div><small>Previous: {na(e.previous)} · Forecast: {na(e.forecast)}</small><div className="badges">{(pairs[e.currency]??[]).map(pair=><span className="badge" key={pair}>{pair}</span>)}</div></div>):<p className="muted">No additional upcoming events available from Forex Factory.</p>}
- <p className="muted">Calendar releases are independent of Polymarket. Missing forecasts and release times are not estimated.</p><a href="#calendar">View full economic calendar →</a>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:12,marginTop:14}}>
+ {visible.map(e=><section key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
+ <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:6}}><strong style={{fontSize:16}}>{currencies[e.currency]??'🌐'} {e.currency}</strong><span className={'imp '+e.impact}>{e.impact==='HIGH'?'🔴':e.impact==='MEDIUM'?'🟠':'⚪'} {e.impact}</span></div>
+ <h3 style={{margin:0,fontSize:20,overflowWrap:'anywhere'}} title={e.title}>{e.url?<a href={e.url} target="_blank" rel="noreferrer">{shortMacroName(e)} ↗</a>:shortMacroName(e)}</h3>
+ <div style={{fontSize:14}}>{dayBadge(e,t)} {e.id===next?.id&&<span className="badge next">NEXT</span>} 🗓 {fmt(e.time)} PKT</div>
+ <div style={{fontSize:23,fontWeight:700,fontVariantNumeric:'tabular-nums'}}>⏱ <EventCountdown e={e} t={t}/></div>
+ <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,borderTop:'1px solid rgba(128,128,128,.25)',paddingTop:10}}><div><small>Previous</small><div><strong>{na(e.previous)}</strong></div></div><div><small>Forecast</small><div><strong>{na(e.forecast)}</strong></div></div></div>
+ <div className="badges">{(pairs[e.currency]??[]).map(pair=><span className="badge" key={pair}>{pair==='XAU/USD'?'🥇 ':pair==='BTC/USD'?'₿ ':''}{pair}</span>)}</div>
+ <small>{e.sourceIds.includes('forexfactory')?'Forex Factory':'Calendar'}{e.stale?' · STALE':''}</small>
+ </section>)}
+ </div>
+ {!visible.length&&<p role="status">{loading?'Loading scheduled events…':'No upcoming timed releases match these filters.'}</p>}
+ <p className="muted">Only upcoming events with a published release time are shown. Related pairs indicate exposure, not direction.</p><a href="#calendar">View full economic calendar →</a>
  </article>;
 }
 type Tab='overview'|'markets'|'news'|'calendar'|'alerts';
