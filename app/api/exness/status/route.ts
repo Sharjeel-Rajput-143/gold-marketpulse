@@ -3,6 +3,11 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 let cached:{at:number;result:Record<string,unknown>}|undefined;
 let pending:Promise<Record<string,unknown>>|undefined;
+async function failure(r:Response,stage:string){
+ let code:number|undefined;
+ try{const j=await r.json();const n=Number(j?.error?.code);if([1000,1001,1002].includes(n))code=n;}catch{}
+ return {ok:false,stage,http:r.status,...(code!==undefined?{code,reason:({1000:'AUTH_INVALID_API_KEY',1001:'AUTH_INVALID_SIGNATURE',1002:'AUTH_PERMISSION_DENIED'} as Record<number,string>)[code]}:{reason:'Unclassified upstream error'})};
+}
 async function check():Promise<Record<string,unknown>>{
  const api=process.env.EXNESS_LIVE_API_KEY?.trim(),secret=process.env.EXNESS_LIVE_API_SECRET?.trim(),account=process.env.EXNESS_LIVE_ACCOUNT_ID?.trim(),gateway=process.env.EXNESS_GATEWAY_URL?.trim();
  if(!api||!secret||!account||!gateway)return {ok:false,stage:'configuration',reason:'Missing server configuration'};
@@ -19,12 +24,12 @@ async function check():Promise<Record<string,unknown>>{
  }
  stage='discovery';
  const d=await get(gateway,'/v1/trading/access-point?account_id='+encodeURIComponent(account));
- if(!d.ok)return {ok:false,stage,http:d.status};
+ if(!d.ok)return failure(d,stage);
  const j=await d.json();
  if(typeof j.access_point!=='string')return {ok:false,stage,reason:'Unexpected discovery response'};
  stage='account-read';
  const r=await get(j.access_point.startsWith('https://')?j.access_point:'https://'+j.access_point,'/v1/configuration/accounts/'+encodeURIComponent(account)+'/account');
- if(!r.ok)return {ok:false,stage,http:r.status};
+ if(!r.ok)return failure(r,stage);
  return {ok:true,stage:'account-read',checkedAt:new Date().toISOString()};
  }catch{return {ok:false,stage,reason:'Connection or configuration error'};}
 }
