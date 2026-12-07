@@ -67,14 +67,19 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  const scheduled=(e:Event)=>e.status==='upcoming'&&e.timePrecision==='datetime'&&Number.isFinite(Date.parse(e.time))&&Date.parse(e.time)>t;
  const combined=[...ff.filter(scheduled),...events.filter(scheduled).filter(e=>!ff.some(f=>scheduled(f)&&f.currency===e.currency&&shortMacroName(f)===shortMacroName(e)&&Math.abs(Date.parse(f.time)-Date.parse(e.time))<60000))];
  const visible=combined.filter(e=>(currency==='ALL'||e.currency===currency)&&(impactFilter==='ALL'||e.impact===impactFilter)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
- const next=visible[0];
+ const currentYear=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(t));
+ const yearOf=(e:Event)=>Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(Date.parse(e.time)));
+ const [yearChoice,setYearChoice]=useState('current');
+ const years=[...new Set([currentYear,...visible.map(yearOf)])].sort((a,b)=>a-b);
+ const yearRows=visible.filter(e=>yearChoice==='all'||yearOf(e)===(yearChoice==='current'?currentYear:Number(yearChoice)));
+ const next=yearRows[0];
  return <article className="topcard" id="upcoming-macro-news">
- <div className="sectionhead"><div><h2>🌐 Upcoming economic events</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div><span className="badge">{visible.length} scheduled</span></div>
+ <div className="sectionhead"><div><h2>🌐 Upcoming economic events</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div><span className="badge">{yearRows.length} scheduled</span></div>
  <div className="currency-picker">{['ALL',...Object.keys(currencies)].map(c=><button key={c} aria-pressed={currency===c} onClick={()=>setCurrency(c)} style={{border:currency===c?'2px solid #b58b38':'1px solid rgba(128,128,128,.4)',borderRadius:8,padding:'8px 12px',fontWeight:currency===c?700:400}}>{c==='ALL'?'🌐 All':currencies[c]+' '+c}</button>)}</div>
- <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>Earliest first · Pakistan time</small></div>
+ <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><select aria-label="Calendar year" value={yearChoice} onChange={e=>setYearChoice(e.target.value)}><option value="current">{currentYear} (current year)</option>{years.filter(y=>y!==currentYear).map(y=><option key={y} value={String(y)}>{y}</option>)}<option value="all">All upcoming years</option></select><small>Earliest first · Pakistan time</small></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
  <div className="macro-grid">
- {visible.map(e=><section className="macro-card" key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
+ {yearRows.map(e=><section className="macro-card" key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:6}}><strong style={{fontSize:16}}>{currencies[e.currency]??'🌐'} {e.currency}</strong><span className={'imp '+e.impact}>{e.impact==='HIGH'?'🔴':e.impact==='MEDIUM'?'🟠':'⚪'} {e.impact}</span></div>
  <h3 style={{margin:0,fontSize:20,overflowWrap:'anywhere'}} title={e.title}>{e.url?<a href={e.url} target="_blank" rel="noreferrer">{shortMacroName(e)} ↗</a>:shortMacroName(e)}</h3>
  <div style={{fontSize:14}}>{dayBadge(e,t)} {e.id===next?.id&&<span className="badge next">NEXT</span>} 🗓 {fmt(e.time)} PKT</div>
@@ -84,7 +89,7 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  <small>{e.sourceIds.includes('forexfactory')?'Forex Factory':'Calendar'}{e.stale?' · STALE':''}</small>
  </section>)}
  </div>
- {!visible.length&&<p role="status">{loading?'Loading scheduled events…':'No upcoming timed releases match these filters.'}</p>}
+ {!yearRows.length&&<p role="status">{loading?'Loading scheduled events…':'No upcoming timed releases match these filters.'}</p>}
  <p className="muted">Only upcoming events with a published release time are shown. Related pairs indicate exposure, not direction.</p><a href="#calendar">View full economic calendar →</a>
  </article>;
 }
