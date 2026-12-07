@@ -1,7 +1,7 @@
 /** Exness Terminal Indie (language v5) sources, part 2: weekly strategies. */
 const HEAD=(id:string,name:string)=>`# indie:lang_version = 5
-# MarketPulse ${id}: ${name}
-# Generated from the MarketPulse Strategies module. EXPERIMENTAL: parameters are proposals, not proven settings.
+# Blue Shark Market Pulse ${id}: ${name}
+# Generated from the Blue Shark Market Pulse Strategies module. EXPERIMENTAL: parameters are proposals, not proven settings.
 # Apply on a WEEKLY chart. Weekly signals are rare: judging them needs many years of history.
 # Analysis only: it plots hypothetical signals and levels and never places orders.
 # NOTE: written from the public Indie v5 documentation. If the Terminal reports a compile error, see the notes under the script.
@@ -24,7 +24,7 @@ def Daily(self):
     return self.close[0], Ema.new(self.close, 20)[0]
 
 
-@indicator('MarketPulse MP-W1-02 Weekly EMA 10/20/40 Trend Alignment', overlay_main_pane=True)
+@indicator('Blue Shark Market Pulse MP-W1-02 Weekly EMA 10/20/40 Trend Alignment', overlay_main_pane=True)
 @param.int('fast_len', default=10, min=2, title='Fast EMA')
 @param.int('mid_len', default=20, min=2, title='Medium EMA')
 @param.int('slow_len', default=40, min=2, title='Slow EMA')
@@ -95,7 +95,7 @@ from indie import indicator, param, plot, color, MainContext, Var
 from indie.algorithms import Ema, Atr, Lowest, Highest
 
 
-@indicator('MarketPulse MP-W1-03 Weekly Donchian Channel Breakout', overlay_main_pane=True)
+@indicator('Blue Shark Market Pulse MP-W1-03 Weekly Donchian Channel Breakout', overlay_main_pane=True)
 @param.int('entry_len', default=20, min=2, title='Entry channel (completed weeks)')
 @param.int('exit_len', default=10, min=2, title='Exit channel (completed weeks)')
 @param.int('ema_len', default=40, min=2, title='EMA length')
@@ -150,7 +150,7 @@ from math import nan
 from indie import indicator, param, plot, color, level
 
 
-@indicator('MarketPulse MP-W1-04 Weekly Time-Series Momentum')
+@indicator('Blue Shark Market Pulse MP-W1-04 Weekly Time-Series Momentum')
 @param.float('w13', default=0.25, title='Weight: 13 weeks')
 @param.float('w26', default=0.25, title='Weight: 26 weeks')
 @param.float('w52', default=0.5, title='Weight: 52 weeks')
