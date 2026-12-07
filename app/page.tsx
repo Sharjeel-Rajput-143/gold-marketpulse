@@ -70,11 +70,11 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  const next=visible[0];
  return <article className="topcard" id="upcoming-macro-news">
  <div className="sectionhead"><div><h2>🌐 Upcoming economic events</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div><span className="badge">{visible.length} scheduled</span></div>
- <div style={{display:'flex',flexWrap:'wrap',gap:8,margin:'12px 0'}}>{['ALL',...Object.keys(currencies)].map(c=><button key={c} aria-pressed={currency===c} onClick={()=>setCurrency(c)} style={{border:currency===c?'2px solid #b58b38':'1px solid rgba(128,128,128,.4)',borderRadius:8,padding:'8px 12px',fontWeight:currency===c?700:400}}>{c==='ALL'?'🌐 All':currencies[c]+' '+c}</button>)}</div>
+ <div className="currency-picker">{['ALL',...Object.keys(currencies)].map(c=><button key={c} aria-pressed={currency===c} onClick={()=>setCurrency(c)} style={{border:currency===c?'2px solid #b58b38':'1px solid rgba(128,128,128,.4)',borderRadius:8,padding:'8px 12px',fontWeight:currency===c?700:400}}>{c==='ALL'?'🌐 All':currencies[c]+' '+c}</button>)}</div>
  <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>Earliest first · Pakistan time</small></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
- <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:12,marginTop:14}}>
- {visible.map(e=><section key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
+ <div className="macro-grid">
+ {visible.map(e=><section className="macro-card" key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:6}}><strong style={{fontSize:16}}>{currencies[e.currency]??'🌐'} {e.currency}</strong><span className={'imp '+e.impact}>{e.impact==='HIGH'?'🔴':e.impact==='MEDIUM'?'🟠':'⚪'} {e.impact}</span></div>
  <h3 style={{margin:0,fontSize:20,overflowWrap:'anywhere'}} title={e.title}>{e.url?<a href={e.url} target="_blank" rel="noreferrer">{shortMacroName(e)} ↗</a>:shortMacroName(e)}</h3>
  <div style={{fontSize:14}}>{dayBadge(e,t)} {e.id===next?.id&&<span className="badge next">NEXT</span>} 🗓 {fmt(e.time)} PKT</div>
@@ -322,7 +322,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
   <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}{id==='alerts'&&alerts.length>0&&<span className="count">{alerts.length}</span>}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
- <main id="overview">
+ <main id="overview" className={tab==='news'?'news-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
    <div className="actions"><ThemeToggle/><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Desktop alerts: on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable desktop alerts'}</button><button onClick={()=>{void refresh();void refreshTech();}} disabled={busy}>{busy?'Refreshing…':'Refresh'}</button></div></header>
   <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
