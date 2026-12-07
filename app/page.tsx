@@ -321,7 +321,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   return <section className="two topnews" id="topnews">{topArticle(n)}
    <article><div className="sectionhead"><h2>🕒 Latest news</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
+ return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
   <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}{id==='alerts'&&alerts.length>0&&<span className="count">{alerts.length}</span>}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
  <main id="overview" className={tab==='news'?'news-view':undefined}>
