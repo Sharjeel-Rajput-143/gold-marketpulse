@@ -4,7 +4,6 @@ import {topNews} from '../lib/analysis';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
 import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
-import PolymarketIntelligence from './polymarket-intelligence';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
 import type {LivePrice,LivePrices} from '../lib/prices';
 import type {Asset,Event,News,Quote,Snapshot,TechError,TechSignal,TechSnapshot,Timeframe} from '../lib/types';
@@ -383,26 +382,6 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   {tab==='news'&&<>
    <UpcomingMacroNews events={data?.events??[]} loading={!data}/>
    {topArticle(5)}
-   <PolymarketIntelligence events={data?.events??[]}/>
-  <article id="news">
-   <div className="sectionhead"><div><h2>News intelligence <small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></h2><p>{data?`${filtered.length} headline${filtered.length===1?'':'s'}`:'Loading…'}{filtered.length!==(data?.news.length??0)?` of ${data?.news.length}`:''} · tags are rule-based per-asset reactions, not predictions</p></div>
-    <div className="filters">
-     <input type="search" placeholder="Search headlines…" aria-label="Search headlines" value={query} onChange={e=>{setQuery(e.target.value);setLimit(PAGE);}}/>
-     <select aria-label="Asset" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(PAGE);}}><option value="ALL">All assets</option><option value="BTC">BTC</option><option value="GOLD">Gold</option></select>
-     <label className="check"><input type="checkbox" checked={important} onChange={e=>{setImportant(e.target.checked);setLimit(PAGE);}}/> Important only</label>
-     <select aria-label="Source" value={source} onChange={e=>{setSource(e.target.value);setLimit(PAGE);}}><option value="ALL">All sources</option>{sources.map(x=><option key={x}>{x}</option>)}</select>
-    </div></div>
-   <div className="tablewrap"><table className="newstable stack"><thead><tr><th>Time</th><th>Asset</th><th>Headline</th><th>Source</th><th title="How likely the headline is to matter to the market">Impact</th><th title="▲ bullish / ▼ bearish effect on that asset, from the rule engine">Signal</th></tr></thead>
-    <tbody>{news.map(n=>{const t=tags(n),fresh=now-Date.parse(n.publishedAt)<3600000;return <tr key={n.id}>
-     <td className="nowrap" data-label="Time" title={fmt(n.publishedAt)}>{fresh&&<span className="newdot" title="Published in the last hour"/>}{ago(n.publishedAt,now)}<small>{fmt(n.publishedAt)}</small></td>
-     <td data-label="Asset"><span className={'badge '+n.asset.toLowerCase()}>{n.asset==='BOTH'?'BTC · GOLD':n.asset}</span></td>
-     <td className="headline" data-label=""><a href={n.url} target="_blank" rel="noreferrer">{n.title} ↗</a>{n.alsoReportedBy.length>0&&<small>Also reported by {n.alsoReportedBy.slice(0,3).join(', ')}{n.alsoReportedBy.length>3?` +${n.alsoReportedBy.length-3}`:''}</small>}<details><summary>Why this signal? · {n.category}</summary>{n.summary&&<p>{n.summary}</p>}<p>{n.explanation}</p></details></td>
-     <td className="nowrap" data-label="Source">{n.source}</td>
-     <td className="nowrap" data-label="Impact"><span className={'imp '+n.impact}>{n.impact}</span></td>
-     <td className="nowrap" data-label="Signal">{t.length?t.map(x=><span key={x.a} className={'tag '+(x.d==='BULLISH'?'up':'down')}>{x.a} {x.d==='BULLISH'?'▲':'▼'}</span>):<span className="muted">—</span>}</td></tr>;})}
-     {!news.length&&<tr><td colSpan={6}>{data?<>No headlines match your filters. <button onClick={()=>{setQuery('');setFilter('ALL');setSource('ALL');setImportant(false);}}>Clear filters</button></>:<Skeleton lines={4}/>}</td></tr>}</tbody></table></div>
-   {filtered.length>limit&&<div className="more"><button onClick={()=>setLimit(l=>l+PAGE)}>Show {Math.min(PAGE,filtered.length-limit)} more</button><small>Showing {limit} of {filtered.length}</small></div>}
-  </article>
   </>}
 
   {tab==='calendar'&&<CalendarTable events={data?.events??[]}/>}
