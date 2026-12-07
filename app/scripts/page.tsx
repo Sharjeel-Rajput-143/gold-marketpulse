@@ -80,7 +80,7 @@ export default function Scripts(){
  const price=info?.priceUsd??10,total=picks.length*price;
  const tag=(x:string)=>order?.granted.includes(x)&&order.status==='approved'?'✓ ':order?.items.includes(x)?'⏳ ':'🔒 ';
 
- return <div className="shell"><aside><div className="brand">◈ MarketPulse<span>INTELLIGENCE TERMINAL</span></div>
+ return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
   <nav>{[['Overview','overview'],['Markets & signals','markets'],['News','news'],['Calendar','calendar'],['Alerts','alerts']].map(([t,k])=><a key={k} href={'/#'+k}>{t}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts" className="active">Chart scripts</a><a href="/admin/strategies">Strategy admin ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Hypothetical levels only<br/>No trading execution</div></aside>
  <main>
@@ -90,7 +90,7 @@ export default function Scripts(){
    <li><b>Save your access code.</b> It is shown once, right after you send the request. It is your key: without it nobody can open your order.</li>
    <li><b>Pay the admin</b> using the payment instructions shown after you send the request. Payments are confirmed by the admin by hand; this site does not take card or online payments.</li>
    <li><b>Copy</b> your scripts once the admin has confirmed payment and approved the request. Come back to this page: it remembers your order on this device, or enter your order ID and code.</li></ol></article>
-  <article className="notice"><strong>Read this first.</strong> These scripts were generated from the MarketPulse strategy rules, but they are separate implementations and <b>have not been compiled or run</b> on TradingView or the Exness Terminal by this project. Treat them as starting points: if the platform reports an error, fix or ask the admin before relying on one. They draw hypothetical levels and never place orders. They have no news filter, no paper-trading record, and use a simulated cost, not your Exness spread. Nothing here is shown to be profitable, and a paid script is not a promise of results.</article>
+  <article className="notice"><strong>Read this first.</strong> These scripts were generated from the Blue Shark Market Pulse strategy rules, but they are separate implementations and <b>have not been compiled or run</b> on TradingView or the Exness Terminal by this project. Treat them as starting points: if the platform reports an error, fix or ask the admin before relying on one. They draw hypothetical levels and never place orders. They have no news filter, no paper-trading record, and use a simulated cost, not your Exness spread. Nothing here is shown to be profitable, and a paid script is not a promise of results.</article>
 
   {created&&<article className="notice"><h2>Request sent: save your access code now</h2>
    <p>Order <b>{created.id}</b> · {created.items.length} script{created.items.length===1?'':'s'} · <b>{usd(created.amountUsd)}</b> to pay. This code is shown <b>once</b>. It is also saved in this browser, but write it down: if you clear your browser data you will need it.</p>
