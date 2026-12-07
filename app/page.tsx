@@ -4,6 +4,7 @@ import {topNews} from '../lib/analysis';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
 import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
+import PolymarketIntelligence from './polymarket-intelligence';
 import {play,setSoundEnabled,unlock,useSound,type Kind} from './sound';
 import type {LivePrice,LivePrices} from '../lib/prices';
 import type {Asset,Event,News,Quote,Snapshot,TechError,TechSignal,TechSnapshot,Timeframe} from '../lib/types';
@@ -332,6 +333,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='news'&&<>
+   <PolymarketIntelligence events={data?.events??[]}/>
    {topArticle(5)}
   <article id="news">
    <div className="sectionhead"><div><h2>News intelligence <small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></h2><p>{data?`${filtered.length} headline${filtered.length===1?'':'s'}`:'Loading…'}{filtered.length!==(data?.news.length??0)?` of ${data?.news.length}`:''} · tags are rule-based per-asset reactions, not predictions</p></div>
