@@ -12,12 +12,12 @@ drawSetup(bool isLong, float entry, float stop, float tp1, float tp2) =>
     true
 `;
 const HEAD=(id:string,name:string,overlay:boolean)=>`//@version=6
-// MarketPulse ${id}: ${name}
-// Generated from the MarketPulse Strategies module. EXPERIMENTAL and UNTESTED: parameters are proposals, not proven settings.
+// Blue Shark Market Pulse ${id}: ${name}
+// Generated from the Blue Shark Market Pulse Strategies module. EXPERIMENTAL and UNTESTED: parameters are proposals, not proven settings.
 // Apply on a WEEKLY chart. Signals are evaluated only on COMPLETED weekly candles (barstate.isconfirmed): the forming week never signals.
 // Analysis only: it draws hypothetical levels and never places orders. Weekly signals are rare, so any evaluation needs many years of history.
-// TradingView weekly candles follow TradingView's market-week boundaries and can differ slightly from the exchange data used on the MarketPulse site.
-indicator("MarketPulse ${id} ${name}", shorttitle="${id}", overlay=${overlay}, max_boxes_count=100, max_lines_count=200)
+// TradingView weekly candles follow TradingView's market-week boundaries and can differ slightly from the exchange data used on the Blue Shark Market Pulse site.
+indicator("Blue Shark Market Pulse ${id} ${name}", shorttitle="${id}", overlay=${overlay}, max_boxes_count=100, max_lines_count=200)
 `;
 
 export const PINE_W102=HEAD('MP-W1-02','Weekly EMA 10/20/40 Trend Alignment',true)+`
@@ -78,11 +78,11 @@ plotshape(sigS, "Pullback setup (short)", shape.triangledown, location.abovebar,
 regimeNewBull = barstate.isconfirmed and regime == 1  and regime[1] != 1
 regimeNewBear = barstate.isconfirmed and regime == -1 and regime[1] != -1
 regimeLost    = barstate.isconfirmed and regime == 0  and regime[1] != 0
-alertcondition(regimeNewBull, "MP-W1-02 Major bullish regime confirmed", "MarketPulse MP-W1-02: weekly EMA alignment is now bullish")
-alertcondition(regimeNewBear, "MP-W1-02 Major bearish regime confirmed", "MarketPulse MP-W1-02: weekly EMA alignment is now bearish")
-alertcondition(regimeLost,    "MP-W1-02 Major weekly trend invalidated", "MarketPulse MP-W1-02: weekly EMA alignment was lost")
-alertcondition(sigL, "MP-W1-02 Pullback setup (long)",  "MarketPulse MP-W1-02: weekly pullback setup in a bullish regime (hypothetical, not an order)")
-alertcondition(sigS, "MP-W1-02 Pullback setup (short)", "MarketPulse MP-W1-02: weekly pullback setup in a bearish regime (hypothetical, not an order)")
+alertcondition(regimeNewBull, "MP-W1-02 Major bullish regime confirmed", "Blue Shark Market Pulse MP-W1-02: weekly EMA alignment is now bullish")
+alertcondition(regimeNewBear, "MP-W1-02 Major bearish regime confirmed", "Blue Shark Market Pulse MP-W1-02: weekly EMA alignment is now bearish")
+alertcondition(regimeLost,    "MP-W1-02 Major weekly trend invalidated", "Blue Shark Market Pulse MP-W1-02: weekly EMA alignment was lost")
+alertcondition(sigL, "MP-W1-02 Pullback setup (long)",  "Blue Shark Market Pulse MP-W1-02: weekly pullback setup in a bullish regime (hypothetical, not an order)")
+alertcondition(sigS, "MP-W1-02 Pullback setup (short)", "Blue Shark Market Pulse MP-W1-02: weekly pullback setup in a bearish regime (hypothetical, not an order)")
 `;
 
 export const PINE_W103=HEAD('MP-W1-03','Weekly Donchian Channel Breakout',true)+`
@@ -129,8 +129,8 @@ plotshape(sigS, "Bearish breakout", shape.triangledown, location.abovebar, color
 // optional trailing-exit idea: a weekly close back through the exit channel (test this separately from the fixed targets)
 plotshape(barstate.isconfirmed and close < exitLow,  "Exit idea for longs",  shape.xcross, location.abovebar, color.gray, size=size.tiny)
 plotshape(barstate.isconfirmed and close > exitHigh, "Exit idea for shorts", shape.xcross, location.belowbar, color.gray, size=size.tiny)
-alertcondition(sigL, "MP-W1-03 20-week breakout (up)",   "MarketPulse MP-W1-03: weekly close above the previous 20-week high (hypothetical, not an order)")
-alertcondition(sigS, "MP-W1-03 20-week breakout (down)", "MarketPulse MP-W1-03: weekly close below the previous 20-week low (hypothetical, not an order)")
+alertcondition(sigL, "MP-W1-03 20-week breakout (up)",   "Blue Shark Market Pulse MP-W1-03: weekly close above the previous 20-week high (hypothetical, not an order)")
+alertcondition(sigS, "MP-W1-03 20-week breakout (down)", "Blue Shark Market Pulse MP-W1-03: weekly close below the previous 20-week low (hypothetical, not an order)")
 `;
 
 export const PINE_W104=HEAD('MP-W1-04','Weekly Time-Series Momentum',false)+`
@@ -166,5 +166,5 @@ if barstate.islast
     table.cell(t, 1, 3, str.tostring(score, "#.00"))
     table.cell(t, 0, 4, "Regime", text_color=color.gray)
     table.cell(t, 1, 4, label_)
-alertcondition(changed, "MP-W1-04 Weekly momentum direction changed", "MarketPulse MP-W1-04: weekly momentum direction changed")
+alertcondition(changed, "MP-W1-04 Weekly momentum direction changed", "Blue Shark Market Pulse MP-W1-04: weekly momentum direction changed")
 `;
