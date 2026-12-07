@@ -88,8 +88,8 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  <p className="muted">Only upcoming events with a published release time are shown. Related pairs indicate exposure, not direction.</p><a href="#calendar">View full economic calendar →</a>
  </article>;
 }
-type Tab='overview'|'markets'|'news'|'calendar'|'alerts';
-const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['alerts','Alerts','Alerts']];
+type Tab='overview'|'markets'|'news'|'calendar'|'alerts'|'settings';
+const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['alerts','Alerts','Alerts'],['settings','Settings','Settings']];
 const EVENT_LIMIT=8;
 /** One shared 1-second timer drives every countdown in the table, so only this component re-renders each second. */
 function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:boolean;onMore?:()=>void}){
@@ -326,11 +326,12 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
  <main id="overview" className={tab==='news'?'news-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
-   <div className="actions"><ThemeToggle/><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Desktop alerts: on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable desktop alerts'}</button><button onClick={()=>{void refresh();void refreshTech();}} disabled={busy}>{busy?'Refreshing…':'Refresh'}</button></div></header>
+   <div className="actions"><button onClick={()=>{void refresh();void refreshTech();}} disabled={busy}>{busy?'Refreshing…':'Refresh'}</button></div></header>
   <StatusPill data={data} lastRefresh={lastRefresh} error={error}/>
   {error&&<p className="warning">Could not reach the server ({error}). Showing the last saved data.</p>}
 
 
+{tab==='settings'&&<article className="settings-panel"><h2>Preferences</h2><p>Manage your Blue Shark experience.</p><div className="settings-row"><div><strong>Appearance</strong><p>Switch between light and dark themes.</p></div><ThemeToggle/></div><div className="settings-row"><div><strong>Sound</strong><p>Play a sound when a new alert arrives.</p></div><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button></div><div className="settings-row"><div><strong>Desktop notifications</strong><p>Receive browser notifications when supported.</p></div><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Desktop alerts: on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable desktop alerts'}</button></div></article>}
   {tab==='overview'&&<>
    <Glance data={data} tech={tech} now={now}/>
    <section className="two">{(['BTC','GOLD'] as const).map(asset=>{
@@ -395,8 +396,8 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  </main>
  <nav className="mobile-tabs" aria-label="Mobile navigation">
  {([['overview','Home','M3 10l9-7 9 7v11h-6v-7H9v7H3z'],['markets','Markets','M3 20h18M5 15l5-5 4 3 6-8M16 5h4v4'],['news','News','M4 4h16v16H4zM8 8h8M8 12h8M8 16h5'],['calendar','Calendar','M4 6h16v15H4zM8 3v6M16 3v6M4 11h16']] as const).map(([id,label,path])=><a key={id} href={'#'+id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setMobileMore(false);setTab(id);}}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg><span>{label}</span></a>)}
- <button className={mobileMore||tab==='alerts'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More{alerts.length>0&&<sup className="mobile-alert-dot" aria-label={alerts.length+' alerts'}/>}</span></button>
+ <button className={mobileMore||tab==='alerts'||tab==='settings'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More{alerts.length>0&&<sup className="mobile-alert-dot" aria-label={alerts.length+' alerts'}/>}</span></button>
  </nav>
- {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#alerts" aria-current={tab==='alerts'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('alerts');}}>Alerts {alerts.length>0&&<span className="count">{alerts.length}</span>}</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
+ {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#alerts" aria-current={tab==='alerts'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('alerts');}}>Alerts {alerts.length>0&&<span className="count">{alerts.length}</span>}</a><a href="#settings" aria-current={tab==='settings'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('settings');}}>⚙️ Settings</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
 </div>;
 }
