@@ -40,14 +40,30 @@ function EventCountdown({e,t}:{e:Event;t:number}){
  if(e.timePrecision==='date'){const d=Math.ceil((Date.parse(e.time)-t)/86400000);return <span className="muted">{d<=0?'Today':`In ${d} day${d===1?'':'s'}`}<small>time not published</small></span>;}
  return <strong className="countdown">{dhms(Date.parse(e.time)-t)}</strong>;
 }
+function shortMacroName(e:Event){
+ const title=e.title, s=title.toLowerCase(), core=/\bcore\b/.test(s)?'Core ':'';
+ const period=/\b(yoy|y\/y|year.over.year)\b/i.test(title)?' YoY':/\b(mom|m\/m|month.over.month)\b/i.test(title)?' MoM':'';
+ if(/fomc|federal open market committee|fed rate decision|federal reserve interest rate|fed interest rate/i.test(title)){
+  return /minutes/i.test(title)?'FOMC Minutes':/press conference/i.test(title)?'FOMC Press Conference':'FOMC';
+ }
+ if(/consumer price|\bcpi\b/i.test(title))return core+'CPI'+period;
+ if(/producer price|\bppi\b/i.test(title))return core+'PPI'+period;
+ if(/non.?farm|nonfarm|\bnfp\b/i.test(title))return 'NFP';
+ if(/personal consumption expenditures|\bpce\b/i.test(title))return core+'PCE'+period;
+ if(/gross domestic product|\bgdp\b/i.test(title))return 'GDP';
+ if(/jobless claims|unemployment insurance claims/i.test(title))return /continuing/i.test(title)?'Continuing Claims':'Jobless Claims';
+ if(/unemployment rate/i.test(title))return 'Unemployment Rate';
+ if(/retail sales/i.test(title))return 'Retail Sales';
+ return title;
+}
 function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  const [t,setT]=useState(Date.now());
  useEffect(()=>{const timer=setInterval(()=>setT(Date.now()),1000);return()=>clearInterval(timer);},[]);
- const rows=events.filter(e=>e.status==='upcoming'&&Number.isFinite(Date.parse(e.time))&&(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t)&&(e.impact==='HIGH'||/\\b(FOMC|CPI|PPI|NFP|PCE|GDP)\\b|payroll|consumer price|producer price|rate decision|jobless claims|unemployment|retail sales/i.test(e.title+' '+e.type))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+ const rows=events.filter(e=>e.status==='upcoming'&&Number.isFinite(Date.parse(e.time))&&(e.timePrecision==='date'?Date.parse(e.time)+86400000>t:Date.parse(e.time)>t)&&(e.impact==='HIGH'||/\b(FOMC|CPI|PPI|NFP|PCE|GDP)\b|payroll|consumer price|producer price|rate decision|jobless claims|unemployment|retail sales/i.test(e.title+' '+e.type))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
  return <article className="topcard" id="upcoming-macro-news">
  <div className="sectionhead"><div><h2>Upcoming high-impact economic news</h2><p>US economic calendar · Pakistan time (PKT) · live countdowns</p></div></div>
  {loading?<Skeleton lines={3}/>:!rows.length?<p>No upcoming major releases available from the calendar feed. Check Calendar or Operations for source status.</p>:rows.slice(0,12).map((e,i)=><div className="item" key={e.id}>
- <div className="sectionhead"><div><small>{dayBadge(e,t)} {i===0&&<span className="badge next">NEXT</span>} <span className={'imp '+e.impact}>{e.impact}</span> · {e.timePrecision==='date'?new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'}):fmt(e.time)}{e.stale?' · STALE':''}</small><h3>{e.url?<a href={e.url} target="_blank" rel="noreferrer">{e.title} ↗</a>:e.title}</h3></div><EventCountdown e={e} t={t}/></div>
+ <div className="sectionhead"><div><small>{dayBadge(e,t)} {i===0&&<span className="badge next">NEXT</span>} <span className={'imp '+e.impact}>{e.impact}</span> · {e.timePrecision==='date'?new Date(e.time).toLocaleDateString('en-PK',{timeZone:'UTC',dateStyle:'medium'}):fmt(e.time)}{e.stale?' · STALE':''}</small><h3 title={e.title}>{e.url?<a href={e.url} target="_blank" rel="noreferrer" aria-label={e.title}>{shortMacroName(e)} ↗</a>:shortMacroName(e)}</h3></div><EventCountdown e={e} t={t}/></div>
  <small>Previous: {na(e.previous)} · Forecast: {na(e.forecast)} · Actual: {na(e.actual)}</small>
  {EVENT_WHY[e.type]&&<p className="muted">{EVENT_WHY[e.type]}</p>}
  </div>)}
