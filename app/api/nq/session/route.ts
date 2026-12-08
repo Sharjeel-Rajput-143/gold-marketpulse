@@ -1,4 +1,4 @@
-import {exnessGet} from '../../../../lib/exness/client';
+import {ExnessError,exnessGet} from '../../../../lib/exness/client';
 import {reasonOf} from '../../../../lib/exness/market';
 import {clearCookie,maskAccount,parseCredentials,seal,sessionConfig,sessionCookie} from '../../../../lib/nq-session';
 import {clientKey,fail,jsonBody,noStore,rateLimit} from '../../../../lib/security/guard';
@@ -22,6 +22,8 @@ export async function POST(req:Request){
  }catch(e){
   // Never echo the credentials; reasonOf only returns a sanitised category.
   const reason=reasonOf(e);
+  // A network failure means Exness was never reached, so the credentials were not checked: say so instead of blaming them.
+  if(e instanceof ExnessError&&e.code==='NETWORK')return Response.json({error:'The server could not reach Exness (network problem), so your credentials were not checked. Try again in a moment.',reason},{status:503,headers:noStore});
   return Response.json({error:'Exness did not accept these credentials',reason},{status:401,headers:noStore});
  }
  return Response.json({connected:true,account:maskAccount(c.accountId)},{headers:{...noStore,'Set-Cookie':sessionCookie(req,seal(c))}});

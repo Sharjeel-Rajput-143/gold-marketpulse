@@ -83,3 +83,8 @@ test('without NQ_SESSION_SECRET the key comes from ADMIN_TOKEN, so a restart or 
  assert.deepEqual(S.unseal(t,6000,{ADMIN_TOKEN:'a'.repeat(40)}),{...c,iat:5000});
  assert.equal(S.unseal(t,6000,{ADMIN_TOKEN:'b'.repeat(40)}),null);
 });
+
+test('connect route: a network failure is reported as such, not as rejected credentials',async()=>{
+ const src=readFileSync('app/api/nq/session/route.ts','utf8');
+ assert.match(src,/e\.code==='NETWORK'/);assert.match(src,/status:503/);assert.match(src,/did not accept these credentials/);
+});
