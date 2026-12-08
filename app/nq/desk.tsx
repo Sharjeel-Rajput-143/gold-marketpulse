@@ -79,13 +79,15 @@ export default function NqDesk(){
    <article style={box}><h2>Controls</h2>
     {!desk.configured&&<p>Exness server configuration is missing.</p>}
     {desk.error&&<p>Account read problem: {desk.error}</p>}
-    <p>Dry-run runs the full decision logic and records what it would do, without sending an order. Live sends real market orders on the connected <strong>real</strong> account.</p>
+    <p><strong>Nothing opens by itself while the engine is OFF.</strong> The Open buttons place the whole ladder once, only when you click. Dry-run runs the full decision logic and records what it would do, without sending an order. Live sends real market orders on the connected <strong>real</strong> account.</p>
     <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
      <button disabled={busy||!dryReady||mode==='dry'} onClick={()=>void act({action:'arm',mode:'dry'},'Dry-run armed.')}>Arm dry-run</button>
      <input value={confirmText} onChange={e=>setConfirmText(e.target.value)} placeholder='Type LIVE to enable' style={{width:150}} aria-label="Type LIVE to confirm"/>
      <button disabled={busy||!liveReady||confirmText!=='LIVE'||mode==='live'} onClick={()=>{setConfirmText('');void act({action:'arm',mode:'live',confirm:'LIVE'},'LIVE armed.');}}>Arm LIVE</button>
      <button disabled={busy||mode==='off'} onClick={()=>void act({action:'disarm'},'Disarmed.')}>Disarm</button>
      <button disabled={busy||mode==='off'} onClick={()=>void act({action:'run'},'Cycle run.')}>Run one cycle now</button>
+     <button disabled={busy||!desk.liveEnabled} title={desk.liveEnabled?'':'Live trading is switched off on the server'} onClick={()=>{if(window.confirm(`Open up to ${desk.settings?.maxSlots??7} BUY positions of ${desk.settings?.lots??0.1} lots NOW on the real account, each with a ${desk.settings?.stopPoints??'?'}-point stop loss?`))void act({action:'open',side:'BUY',confirm:'OPEN'},'Open BUY processed - see the decision log.');}}>Open {desk.settings?.maxSlots??7} × BUY</button>
+     <button disabled={busy||!desk.liveEnabled} title={desk.liveEnabled?'':'Live trading is switched off on the server'} onClick={()=>{if(window.confirm(`Open up to ${desk.settings?.maxSlots??7} SELL positions of ${desk.settings?.lots??0.1} lots NOW on the real account, each with a ${desk.settings?.stopPoints??'?'}-point stop loss?`))void act({action:'open',side:'SELL',confirm:'OPEN'},'Open SELL processed - see the decision log.');}}>Open {desk.settings?.maxSlots??7} × SELL</button>
      <button disabled={busy} onClick={()=>{if(window.confirm('Close all open USTEC positions now?'))void act({action:'close'},'Close request processed.');}}>Close USTEC now</button>
      <button disabled={busy} onClick={()=>{if(window.confirm('Activate the kill switch? This disarms the engine until the server restarts or you reset it.'))void act({action:'kill'},'Kill switch active.');}}>Kill switch</button>
      {desk.killed&&<button disabled={busy} onClick={()=>void act({action:'reset'},'Kill switch reset.')}>Reset kill switch</button>}

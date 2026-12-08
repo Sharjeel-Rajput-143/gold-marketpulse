@@ -316,3 +316,50 @@ test('autopilot start-up is a no-op unless NQ_AUTOSTART is live or dry',async()=
  assert.deepEqual(L.startAutopilot({}),{started:false,reason:'NQ_AUTOSTART is not set'});
  assert.equal(L.startAutopilot({NQ_AUTOSTART:'yes'}).started,false);
 });
+
+// ---------------------------------------------------------------- manual "Open trade" (opens the ladder only on click)
+test('manual open: engine OFF opens exactly maxSlots positions, each with a stop, and adopts them',async()=>{
+ const b=fakeBroker(),d=setup('off',b);
+ const r=await E.openNow(d,'BUY');
+ assert.equal(r.ok,true);assert.equal(r.action,'OPEN_MANUAL');
+ assert.deepEqual(names(b),Array(7).fill('open'));
+ for(const c of b.calls){assert.equal(c[1].side,'BUY');assert.equal(c[1].lots,0.1);assert.equal(c[1].stopLoss,24950);}
+ assert.equal(new Set(b.calls.map(c=>c[1].key)).size,7,'distinct idempotency keys');
+ assert.equal(E.engine().mode,'off','does not arm the engine');
+ assert.equal((await E.readOwned(d.store)).length,7);
+});
+test('manual open SELL puts the stop above the ask',async()=>{
+ const b=fakeBroker(),d=setup('off',b);await E.openNow(d,'SELL');
+ assert.ok(b.calls.every(c=>c[1].side==='SELL'&&c[1].stopLoss===25051));
+});
+test('manual open only tops up to the slot limit, same side only',async()=>{
+ const b=fakeBroker([pos('1','BUY'),pos('2','BUY')]),d=setup('off',b);await E.adoptPositions(d);
+ const r=await E.openNow(d,'BUY');assert.equal(r.ok,true);assert.equal(names(b).length,5);
+ const full=fakeBroker(Array.from({length:7},(_,i)=>pos(String(i+1),'BUY'))),d2=setup('off',full);await E.adoptPositions(d2);
+ assert.equal((await E.openNow(d2,'BUY')).ok,false);assert.deepEqual(full.calls,[]);
+ const opp=fakeBroker([pos('1','SELL')]),d3=setup('off',opp);await E.adoptPositions(d3);
+ const x=await E.openNow(d3,'BUY');assert.equal(x.ok,false);assert.match(x.reason,/Opposite/);assert.deepEqual(opp.calls,[]);
+});
+test('manual open refuses (sending nothing) for: live disabled, no stop, kill switch, pending order, foreign position, no quote',async()=>{
+ const cases=[
+  ['live disabled',fakeBroker(),{settings:{liveAllowed:false}}],
+  ['no stop',fakeBroker(),{settings:{stopPoints:null}}],
+  ['pending order',fakeBroker([],{orders:1}),{}],
+  ['foreign position',fakeBroker([pos('77','BUY')]),{}],
+  ['no quote',fakeBroker(),{signal:signal('WAIT',{bid:null,ask:null,reason:'No fresh streamed Exness bid/ask'})}],
+ ];
+ for(const [name,b,o] of cases){const r=await E.openNow(setup('off',b,o),'BUY');assert.equal(r.ok,false,name);assert.deepEqual(b.calls,[],name);}
+ const b=fakeBroker(),d=setup('off',b);E.engine().killed=true;assert.equal((await E.openNow(d,'BUY')).ok,false);assert.deepEqual(b.calls,[]);
+ assert.equal((await E.openNow(setup('off',fakeBroker()),'HOLD')).ok,false);
+});
+test('manual open stops at the first failed order and reports it',async()=>{
+ const b=fakeBroker([],{openFails:true}),d=setup('off',b);
+ const r=await E.openNow(d,'BUY');assert.equal(r.ok,false);assert.equal(b.calls.length,1);assert.match(r.detail,/EXECUTION_REJECTED/);
+});
+test('a disarmed engine never opens on its own: cycles while OFF send nothing',async()=>{
+ const b=fakeBroker(),d=setup('off',b);for(let i=0;i<3;i++)await E.runCycle(d);assert.deepEqual(b.calls,[]);
+});
+test('the control route requires the admin token and the OPEN confirmation for manual opening',async()=>{
+ const {readFileSync}=await import('node:fs'),src=readFileSync('app/api/nq/control/route.ts','utf8');
+ assert.match(src,/requireAdmin\(req\)/);assert.match(src,/confirm!=='OPEN'/);
+});

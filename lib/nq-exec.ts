@@ -226,6 +226,48 @@ export async function closeNow(d:Deps):Promise<Decision>{
   return await done(mk('CLOSE_NOW',real?'Manual close of USTEC positions':'Dry-run or live disabled: no order sent',ok,res.join(' ')));
  }catch(e){return await done(mk('ERROR','Close failed: '+(e instanceof Error?e.message:'unknown').slice(0,120),false));}
 }
+/**
+ * Manual "Open trade" button: opens the full ladder (maxSlots x lots, e.g. 7 x 0.1) in ONE direction, only when an admin clicks it.
+ * It does not need the engine to be armed and does not arm it, so nothing else opens automatically. Refuses (and sends nothing) when live
+ * trading is off, no stop distance is configured, there is no fresh streamed quote, a pending USTEC order exists, a USTEC position this
+ * engine did not open exists, or opposite-side positions are open. Every order carries the stop loss; the first failure stops the sequence.
+ */
+export async function openNow(d:Deps,side:Side):Promise<Decision>{
+ const s=engine(),st=d.store??defaultStore(),now=(d.now??Date.now)(),cfg=d.settings;
+ const mk=(ok:boolean,reason:string,detail?:string,sig?:SignalView):Decision=>({t:now,mode:'live',barAt:null,signal:sig?.direction??'-',action:'OPEN_MANUAL',ok,reason,detail});
+ const done=async(x:Decision)=>{await record(st,s,x);return x;};
+ if(side!=='BUY'&&side!=='SELL')return mk(false,'Invalid side');
+ if(s.killed)return await done(mk(false,'Kill switch active; reset it first'));
+ if(!cfg.liveAllowed)return await done(mk(false,'Live trading is not enabled on the server (NQ_LIVE_ENABLED)'));
+ if(cfg.stopPoints===null)return await done(mk(false,'No stop distance configured (NQ_STOP_POINTS)'));
+ if(s.busy)return await done(mk(false,'Another engine action is running; try again in a moment'));
+ s.busy=true;
+ try{
+  const snap=await d.broker.snapshot(),p=await persisted(st);
+  if(snap.orderCount>0)return await done(mk(false,'Needs attention: a pending USTEC order exists'));
+  const owned=snap.ustec.filter(x=>p.owned.includes(x.id)),foreign=snap.ustec.filter(x=>!p.owned.includes(x.id));
+  if(foreign.length)return await done(mk(false,'Needs attention: USTEC position(s) not opened by this engine ('+foreign.map(f=>f.id).join(',')+'). Adopt or close them first'));
+  if(owned.some(o=>o.side!==side))return await done(mk(false,'Opposite-side positions are open; close them first'));
+  const n=cfg.maxSlots-owned.length;
+  if(n<=0)return await done(mk(false,`All ${cfg.maxSlots} slots are already in use`));
+  const sig=await d.signal();
+  if(sig.bid===null||sig.ask===null)return await done(mk(false,'No fresh streamed Exness bid/ask: '+sig.reason,undefined,sig));
+  const digits=await d.broker.pointDigits(),stop=stopPrice(side,sig,cfg.stopPoints,digits),bucket=Math.floor(now/30_000);
+  const before=new Set(snap.ustec.map(x=>x.id));
+  const res:string[]=[];let ok=true;
+  for(let i=0;i<n;i++){
+   const r=await d.broker.open({side,lots:cfg.lots,stopLoss:stop,pointDigits:digits,key:`nq-manual-${bucket}-${side}-${owned.length+i}`});
+   res.push(r.ok?'ok':`${r.status}${r.errorCode?'/'+r.errorCode:''}`);
+   if(!r.ok){ok=false;break;}
+  }
+  const after=await d.broker.snapshot(),fresh=after.ustec.filter(x=>!before.has(x.id));
+  if(fresh.length)await savePersisted(st,c=>({...c,owned:[...new Set([...c.owned,...fresh.map(x=>x.id)])]}));
+  const total=owned.length+fresh.length;
+  return await done(mk(ok&&fresh.length===n,ok?`Opened ${fresh.length} ${side} position(s) of ${cfg.lots} lots (${total}/${cfg.maxSlots} slots)`:`Stopped after ${fresh.length} of ${n}; needs attention`,`stop ${stop} | ${res.join(' ')}`,sig));
+ }catch(e){
+  return await done(mk(false,'Open failed: '+(e instanceof Error?e.message:'unknown').slice(0,120)));
+ }finally{s.busy=false;}
+}
 /** Marks currently open USTEC positions as managed by this engine (recovery after a restart). */
 export async function adoptPositions(d:Deps):Promise<string[]>{
  const st=d.store??defaultStore(),snap=await d.broker.snapshot(),ids=snap.ustec.map(x=>x.id);
