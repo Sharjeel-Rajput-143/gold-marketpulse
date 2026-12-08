@@ -105,9 +105,13 @@ export async function openMarket(cfg:ExnessConfig,a:{instrument:string;side:Side
  const id=ack(await send(cfg,'POST',`/v1/trading/accounts/${cfg.accountId}/positions`,body,a.key));
  return id?waitForOperation(cfg,id):{ok:false,operationId:null,status:'unknown'};
 }
-/** Closes one position, after re-reading the account to prove it is an open position on the allowed instrument. */
-export async function closeUstecPosition(cfg:ExnessConfig,positionId:string,key:string):Promise<OpResult>{
- assertLive();
+/**
+ * Closes one position, after re-reading the account to prove it is an open position on the allowed instrument.
+ * `ownSession` is for a visitor closing a position on THEIR OWN account with THEIR OWN key (never the server's env account): closing only
+ * reduces risk and is the visitor's explicit click, so it does not need the server's NQ_LIVE_ENABLED switch (which gates opening orders).
+ */
+export async function closeUstecPosition(cfg:ExnessConfig,positionId:string,key:string,opts:{ownSession?:boolean}={}):Promise<OpResult>{
+ if(!opts.ownSession)assertLive();
  if(!/^\d{1,20}$/.test(positionId))throw new ExnessError('order',null,undefined,'Blocked: invalid position id');
  const snap=await readSnapshot(cfg);
  if(!snap.ustec.some(p=>p.id===positionId))throw new ExnessError('order',null,undefined,'Blocked: position is not an open position on the allowed instrument');
