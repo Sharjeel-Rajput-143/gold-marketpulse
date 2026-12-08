@@ -33,18 +33,30 @@ test('signing: a wrong public half, a non-Ed25519 key and a bad path are all ref
 test('client allows only read-only configuration / market-data GET paths, and only for the configured account',()=>{
  const ok=p=>CL.isReadOnlyPath(p,'123456'),a='/v1/configuration/accounts/123456';
  assert.ok(ok('/v1/trading/access-point?account_id=123456'));assert.ok(ok(a+'/account'));assert.ok(ok(a+'/instruments'));assert.ok(ok(a+'/limits'));
- assert.ok(ok(a+'/instruments/XAUUSD/conditions'));assert.ok(ok('/v1/market-data/accounts/123456/candles?instrument=XAUUSD&timeframe=M1'));
- for(const bad of ['/v1/trading/accounts/123456/orders','/v1/trading/accounts/123456/positions','/v1/trading/accounts/123456/positions/9','/v1/trading/accounts/123456/snapshot',
+ assert.ok(ok(a+'/instruments/XAUUSD/conditions'));assert.ok(ok('/v1/trading/accounts/123456/snapshot'));assert.ok(ok('/v1/trading/accounts/123456/operations/42'));assert.ok(ok('/v1/market-data/accounts/123456/candles?instrument=XAUUSD&timeframe=M1'));
+ for(const bad of ['/v1/trading/accounts/123456/orders','/v1/trading/accounts/123456/positions','/v1/trading/accounts/123456/positions/9','/v1/trading/accounts/123456/snapshot?x=1','/v1/trading/accounts/999/snapshot','/v1/trading/accounts/123456/operations/9?x=1','/v1/trading/accounts/123456/operations/abc',
   '/v1/history/accounts/123456/deals','/v1/server-events/accounts/123456/ws/events','/v1/configuration/accounts/999/account','/v1/market-data/accounts/999/candles?x=1',
   '/v1/trading/access-point?account_id=999',a+'/account?x=1',a+'/instruments/../orders/conditions','/v1/configuration/accounts/123456/../orders'])assert.equal(ok(bad),false,bad);
  assert.equal(CL.isReadOnlyPath('/v1/configuration/accounts/12 34/account','12 34'),false);
 });
-test('no code under lib/exness can place, modify or close a trade',()=>{
+test('only lib/exness/trading.ts can send an order, and it can only open/close positions',()=>{
  for(const f of readdirSync('lib/exness')){
   const src=readFileSync('lib/exness/'+f,'utf8').replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
+  assert.ok(!/\/orders/.test(src),f+' references the orders endpoints (pending/SLTP/modify are never used)');
+  if(f==='trading.ts'){
+   assert.ok(!/['"](PUT|PATCH)['"]/.test(src),'trading.ts uses PUT/PATCH');
+   assert.deepEqual([...new Set([...src.matchAll(/['"](POST|DELETE)['"]/g)].map(m=>m[1]))].sort(),['DELETE','POST']);
+   continue;
+  }
   assert.ok(!/method:\s*['"](POST|PUT|PATCH|DELETE)/i.test(src),f+' uses a write method');
-  assert.ok(!/\/v1\/trading\/accounts|\/orders|\/positions/.test(src),f+' references a trading endpoint');
+  assert.ok(!/\/positions/.test(src),f+' references the positions endpoint');
  }
+});
+test('the order sender is imported only by the NQ wiring and its admin state route',()=>{
+ const found=[];
+ const walk=d=>{for(const f of readdirSync(d,{withFileTypes:true})){if(['node_modules','.next','.test-build','.git'].includes(f.name))continue;const p=d+'/'+f.name;if(f.isDirectory())walk(p);else if(/\.(ts|tsx)$/.test(f.name)&&/from\s+['"][^'"]*exness\/trading['"]|import\(['"][^'"]*exness\/trading['"]\)/.test(readFileSync(p,'utf8')))found.push(p);}};
+ walk('lib');walk('app');
+ assert.deepEqual(found.sort(),['app/api/nq/state/route.ts','lib/nq-live.ts']);
 });
 test('host allowlist: https exness hosts only, no credentials or ports',()=>{
  assert.equal(CL.assertExnessHost('https://ap-1.exness.com').hostname,'ap-1.exness.com');assert.equal(CL.assertExnessHost('gw.exness-api.com').protocol,'https:');

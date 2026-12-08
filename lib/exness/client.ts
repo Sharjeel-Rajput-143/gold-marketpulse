@@ -2,8 +2,8 @@ import type {KeyObject} from 'node:crypto';
 import {loadPrivateKey,signedHeaders} from './signing';
 
 /**
- * READ-ONLY Exness client for market data. It can only issue GET requests to an allowlist of configuration and market-data paths:
- * the trading endpoints (orders, positions) are unreachable by construction, so no trade can be sent from this code.
+ * READ-ONLY Exness client. It can only issue GET requests to an allowlist of configuration, market-data and account-state paths:
+ * the trading endpoints (orders, positions) are unreachable from this file by construction. Orders live in trading.ts, which is gated separately.
  * Credentials come from server environment variables and never appear in responses, errors or logs.
  */
 export type ExnessConfig={apiKey:string;secret:string;accountId:string;gateway:string};
@@ -34,6 +34,9 @@ export function isReadOnlyPath(pathWithQuery:string,accountId:string):boolean{
  if(path===`${a}/account`||path===`${a}/instruments`||path===`${a}/limits`)return query==='';
  if(new RegExp(`^${a.replace(/\//g,'\\/')}\\/instruments\\/[A-Za-z0-9._-]{1,11}\\/conditions$`).test(path))return query==='';
  if(path===`/v1/market-data/accounts/${accountId}/candles`)return true;
+ // Read-only account state: open positions/orders snapshot and the status of an earlier operation.
+ if(path===`/v1/trading/accounts/${accountId}/snapshot`)return query==='';
+ if(new RegExp(`^/v1/trading/accounts/${accountId}/operations/\\d{1,20}$`).test(path))return query==='';
  return false;
 }
 export function assertExnessHost(raw:string):URL{
@@ -42,7 +45,7 @@ export function assertExnessHost(raw:string):URL{
  return u;
 }
 const keyCache=shared('keys',()=>new Map<string,KeyObject>());
-const keyFor=(c:ExnessConfig)=>{let k=keyCache.get(c.accountId);if(!k){k=loadPrivateKey(c.secret);keyCache.set(c.accountId,k);}return k;};
+export const keyFor=(c:ExnessConfig)=>{let k=keyCache.get(c.accountId);if(!k){k=loadPrivateKey(c.secret);keyCache.set(c.accountId,k);}return k;};
 
 async function request(c:ExnessConfig,host:string,pathWithQuery:string,stage:string):Promise<unknown>{
  if(!isReadOnlyPath(pathWithQuery,c.accountId))throw new ExnessError(stage,null,undefined,'Blocked: only read-only market-data paths may be called');

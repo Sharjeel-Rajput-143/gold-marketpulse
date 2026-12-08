@@ -17,3 +17,6 @@ data/strategies-*.json
 data/script-orders.json
 data/script-settings.json
 *.tsbuildinfo
+
+# NQ desk runtime state (decision log, managed position ids)
+/data/nq-*.json

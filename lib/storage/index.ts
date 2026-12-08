@@ -49,10 +49,10 @@ class JsonStore implements Store{
  }
 }
 
-let instance:Store|undefined;
+// Kept on globalThis: Next.js can bundle each API route separately, and every copy of this module must share one store (and one overlay).
+const G=globalThis as unknown as {__mpStore?:Store};
 export function store():Store{
  // Persist only when explicitly enabled locally and not on Vercel.
- instance??=new JsonStore(path.join(process.cwd(),'data'),process.env.LOCAL_JSON_WRITE==='true'&&!process.env.VERCEL);
- return instance;
+ return G.__mpStore??=new JsonStore(path.join(process.cwd(),'data'),process.env.LOCAL_JSON_WRITE==='true'&&!process.env.VERCEL);
 }
 export function createStore(dir:string,persist:boolean):Store{return new JsonStore(dir,persist);}
