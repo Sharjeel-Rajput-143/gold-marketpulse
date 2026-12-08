@@ -375,29 +375,27 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='markets'&&<>
-  <section className="market-switch" aria-label="Choose market">{(['GOLD','BTC'] as const).map(asset=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{asset==='GOLD'?'🥇':'₿'}</span><span><strong>{asset==='GOLD'?'Gold':'Bitcoin'}</strong><small>{asset==='GOLD'?'XAU/USD':'BTC/USD'}</small></span><span className="market-check" aria-hidden="true">{marketAsset===asset?'✓':''}</span></button>)}</section>
-  <div className="market-heading"><a href="/silver" className="market-symbol" aria-label="Open Silver market">🥈 Silver · XAG/USD</a><h2>{marketAsset==='GOLD'?'Gold market':'Bitcoin market'}</h2><p>Live reference price, technical trend and news sentiment for the selected asset.</p></div>
+  <section className="market-switch" aria-label="Choose market">{(['GOLD','BTC'] as const).map(asset=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{asset==='GOLD'?'🥇':'₿'}</span><span><strong>{asset==='GOLD'?'Gold':'Bitcoin'}</strong><small>{asset==='GOLD'?'XAU/USD':'BTC/USD'}</small></span><span className="market-check" aria-hidden="true">{marketAsset===asset?'✓':''}</span></button>)}<a className="silver-market-card" href="/silver"><span className="market-symbol">🥈</span><span><strong>Silver</strong><small>XAG/USD</small></span></a></section>
+  <div className="market-heading"><h2>{marketAsset==='GOLD'?'Gold market':'Bitcoin market'}</h2><p>Live reference price, technical trend and news sentiment for the selected asset.</p></div>
   <div className="tfbar" role="tablist" aria-label="Timeframe"><small>TIMEFRAME</small>{TIMEFRAMES.map(t=><button key={t} role="tab" aria-selected={tf===t} className={tf===t?'active':''} onClick={()=>setTf(t)}>{TF_LABEL[t]}</button>)}</div>
 
   <section className="market-detail" id="signals">{[marketAsset].map(asset=>{
    const q=data?.quotes.find(q=>q.asset===asset),s=data?.signals.find(s=>s.asset===asset),cur=techFor(asset,tf);
    const all=TIMEFRAMES.map(t=>techFor(asset,t)).filter((i):i is TechSignal=>!!i&&isOk(i));
    const bull=all.filter(i=>i.direction==='BULLISH').length,bear=all.filter(i=>i.direction==='BEARISH').length;
-   return <article key={asset}>
+   return <article key={asset} className="compact-market"><div className="market-summary-grid"><section className="market-mini">
     <small>{asset==='BTC'?'₿ BITCOIN / USD':'◆ GOLD / USD'}</small>
     <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
-    <p>{asset==='BTC'?'BTC/USD':'XAU/USD'} reference price. Exness quotes can differ slightly (spread and feed).</p>
-
+    <p>{asset==='BTC'?'BTC/USD':'XAU/USD'} reference price · not Exness</p></section><section className="market-mini">
     <div className="techhead"><strong>Technical trend · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
-    </div>
-    {cur&&isOk(cur)&&<><CandleChart key={cur.asset+cur.tf} signal={cur} live={live?.prices[asset]}/><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
+    </div></section><section className="market-mini"><small>NEWS SENTIMENT</small><div className={'signal '+cls(s?.direction)}>{s?.direction??'WAITING'} <span>{s?.strength??0}/100</span></div></section></div>
+    {cur&&isOk(cur)&&<><div className="market-chart-panel"><CandleChart key={cur.asset+cur.tf} signal={cur} live={live?.prices[asset]}/></div><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
 
     <div className="matrix" aria-label="All timeframes">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')+(tf===t?' active':'')} onClick={()=>setTf(t)}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
     {all.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={all.length}/><p title="Confluence = how many timeframes agree. More agreement means a clearer picture.">Timeframes agreeing: {bull} bullish · {bear} bearish · {all.length-bull-bear} neutral of {all.length}</p></>}
 
-    <div className={'signal '+cls(s?.direction)}>News: {s?.direction??'WAITING'} <span>{s?.strength??0}/100 headline score</span></div>
-    <meter min="0" max="100" value={s?.strength??0}/>
+    
     <details><summary>News reasoning</summary>{s?.reasons.length?s.reasons.map((r,i)=><p key={i+r}>{r}</p>):<p>No qualifying headline evidence.</p>}</details>
    </article>;})}</section>
   <details className="help"><summary>New to this? How to read the signals</summary>
