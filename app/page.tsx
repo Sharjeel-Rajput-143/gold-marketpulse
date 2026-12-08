@@ -1,4 +1,5 @@
 'use client';
+import MarketReference from './market-reference';
 import PolymarketIntelligence from './polymarket-intelligence';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {topNews} from '../lib/analysis';
@@ -227,7 +228,7 @@ export default function Dashboard(){
  const [source,setSource]=useState('ALL'),[query,setQuery]=useState(''),[limit,setLimit]=useState(PAGE);
  const [tf,setTf]=useState<Timeframe>('1h');
  const [tab,setTabState]=useState<Tab>('overview');
- const [marketAsset,setMarketAsset]=useState<'GOLD'|'BTC'>('GOLD');
+ const [marketAsset,setMarketAsset]=useState<'GOLD'|'BTC'|'NASDAQ'|'XAG'>('GOLD');
  const [mobileMore,setMobileMore]=useState(false);
  useEffect(()=>{if(!mobileMore)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setMobileMore(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[mobileMore]);
  const setTab=useCallback((t:Tab)=>{setTabState(t);history.replaceState(null,'','#'+t);window.scrollTo({top:0});},[]);
@@ -348,7 +349,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
  <main id="overview" className={tab==='news'?'news-view':tab==='markets'?'markets-view':undefined}>
-  <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Bitcoin & gold · Pakistan time (PKT)</p></div>
+  <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Gold · Bitcoin · NASDAQ · Silver · Pakistan time (PKT)</p></div>
    </header>
   
   {error&&<p className="warning">Could not reach the server ({error}). Showing the last saved data.</p>}
@@ -375,7 +376,8 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='markets'&&<>
-  <section className="market-switch" aria-label="Choose market">{(['GOLD','BTC'] as const).map(asset=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{asset==='GOLD'?'🥇':'₿'}</span><span><strong>{asset==='GOLD'?'Gold':'Bitcoin'}</strong><small>{asset==='GOLD'?'XAU/USD':'BTC/USD'}</small></span><span className="market-check" aria-hidden="true">{marketAsset===asset?'✓':''}</span></button>)}<a className="silver-market-card" href="/silver"><span className="market-symbol">🥈</span><span><strong>Silver</strong><small>XAG/USD</small></span></a></section>
+  <section className="market-switch" aria-label="Choose market" style={{gridTemplateColumns:'repeat(4,minmax(0,1fr))'}}>{([['GOLD','🥇','Gold','XAU/USD'],['BTC','₿','Bitcoin','BTC/USD'],['NASDAQ','📈','NASDAQ','USTEC'],['XAG','🥈','Silver','XAG/USD']] as const).map(([asset,icon,name,symbol])=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{icon}</span><span><strong>{name}</strong><small>{symbol}</small></span></button>)}</section>
+  {marketAsset==='NASDAQ'||marketAsset==='XAG'?<MarketReference key={marketAsset} asset={marketAsset}/>:<>
   <div className="market-heading"><h2>{marketAsset==='GOLD'?'Gold market':'Bitcoin market'}</h2><p>Live reference price, technical trend and news sentiment for the selected asset.</p></div>
   <div className="tfbar" role="tablist" aria-label="Timeframe"><small>TIMEFRAME</small>{TIMEFRAMES.map(t=><button key={t} role="tab" aria-selected={tf===t} className={tf===t?'active':''} onClick={()=>setTf(t)}>{TF_LABEL[t]}</button>)}</div>
 
@@ -386,7 +388,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    return <article key={asset} className="compact-market"><div className="market-summary-grid"><section className="market-mini">
     <small>{asset==='BTC'?'₿ BITCOIN / USD':'◆ GOLD / USD'}</small>
     <PriceTag live={live?.prices[asset]} fallback={q} failed={!!live?.errors[asset]}/>
-    <p>{asset==='BTC'?'BTC/USD':'XAU/USD'} reference price · not Exness</p></section><section className="market-mini">
+    <p>{asset==='BTC'?'BTC/USD':'XAU/USD'} · see source above</p></section><section className="market-mini">
     <div className="techhead"><strong>Technical trend · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
     </div></section><section className="market-mini"><small>NEWS SENTIMENT</small><div className={'signal '+cls(s?.direction)}>{s?.direction??'WAITING'} <span>{s?.strength??0}/100</span></div></section></div>
@@ -408,6 +410,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <dt>Headline score (0–100)</dt><dd>How strongly the last 24 hours of news lean one way. Repeats of the same story count once. It is not a probability.</dd></dl>
    <p>These are simple, untested rules for context only. Prices are public reference data and can differ from your Exness chart. Not investment advice.</p></details>
 
+  </>}
   </>}
 
   {tab==='news'&&<>
