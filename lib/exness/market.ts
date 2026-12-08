@@ -6,9 +6,9 @@ import {ExnessError,exnessConfig,exnessGet,shared,type ExnessConfig} from './cli
  * other sources transparently. Candles are BID prices (what the Exness Terminal charts by default). Exness volume is a tick count, not
  * traded volume, so bars carry volume = null and volume-based strategies report themselves unavailable rather than use a fake figure.
  */
-export type ExnessBase='XAUUSD'|'XAGUSD'|'BTCUSD';
+export type ExnessBase='XAUUSD'|'XAGUSD'|'BTCUSD'|'USTEC';
 export const BASE_FOR_ASSET={BTC:'BTCUSD',GOLD:'XAUUSD'} as const;
-export const EXNESS_BASES:ExnessBase[]=['XAUUSD','XAGUSD','BTCUSD'];
+export const EXNESS_BASES:ExnessBase[]=['XAUUSD','XAGUSD','BTCUSD','USTEC'];
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 const iso=(ms:number)=>new Date(ms).toISOString().replace(/\.\d+Z$/,'Z');
 
