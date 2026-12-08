@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import AnalysisPanel from './analysis-panel';
 import MarketReference from '../market-reference';
 import MarketCards from '../market-cards';
 type Status={connection?:{ok:boolean};marketData?:Record<string,{available:boolean;symbol?:string;bid?:number;stale?:boolean}>};
@@ -59,7 +60,7 @@ export default function NqPage(){
    <section className="market-mini"><small>EMA 9/20 signal</small><h3>{(desk?.signal?.direction??signal?.direction)??'WAIT'}</h3><p>{desk?.signal?.reason??signal?.reason??'Fresh Exness data required'}</p></section>
    <section className="market-mini"><small>Account (USC)</small><h3>{connected&&desk.account?num(desk.account.equity):'—'}</h3><p>{connected&&desk.account?`Balance ${num(desk.account.balance)} · margin ${num(desk.account.usedMargin)}`:(m?.symbol??'USTEC')+' · '+(m?.bid!==undefined&&!m.stale?'Quote received':'Connect to verify')}</p></section>
   </div>
-  <MarketReference asset="NASDAQ"/><MarketCards asset="NASDAQ"/>
+  <MarketReference asset="NASDAQ"/><AnalysisPanel/><MarketCards asset="NASDAQ"/>
 
   <article style={box}><h2>Admin access</h2>
    <p>Use the portal admin token, not your Exness API key. It stays in this browser tab's memory only.</p>
