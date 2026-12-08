@@ -4,6 +4,7 @@ import AnalysisPanel from './analysis-panel';
 import MarketReference from '../market-reference';
 import MarketCards from '../market-cards';
 import ExternalSignals from './external-signals';
+import MyAccount from './my-account';
 type Status={connection?:{ok:boolean};marketData?:Record<string,{available:boolean;symbol?:string;bid?:number;stale?:boolean}>};
 type Signal={direction:string;reason:string;ema9:number|null;ema20:number|null};
 type Decision={t:number;mode:string;barAt:number|null;signal:string;action:string;ok:boolean;reason:string;detail?:string};
@@ -57,19 +58,22 @@ export default function NqDesk(){
  return <section style={{minWidth:0}}>
   <p>USTEC · Exness · 5-minute EMA 9/20 · up to 7 position slots · no overnight</p>
   <div className="market-summary-grid">
-   <section className="market-mini"><small>Execution</small><h3>{mode==='off'?'OFF':mode==='dry'?'DRY-RUN':'LIVE'}</h3><p>{desk?.killed?'Kill switch active':desk?.halt??(connected?(desk.inWindow?'Inside trading window':'Outside window (09:35–15:55 NY)'):'Connect with the admin token')}</p></section>
+   <section className="market-mini"><small>Execution</small><h3>{mode==='off'?'OFF':mode==='dry'?'DRY-RUN':'LIVE'}</h3><p>{desk?.killed?'Kill switch active':desk?.halt??(connected?(desk.inWindow?'Inside trading window':'Outside window (09:35–15:55 NY)'):'Connect your Exness account below')}</p></section>
    <section className="market-mini"><small>EMA 9/20 signal</small><h3>{(desk?.signal?.direction??signal?.direction)??'WAIT'}</h3><p>{desk?.signal?.reason??signal?.reason??'Fresh Exness data required'}</p></section>
    <section className="market-mini"><small>Account (USC)</small><h3>{connected&&desk.account?num(desk.account.equity):'—'}</h3><p>{connected&&desk.account?`Balance ${num(desk.account.balance)} · margin ${num(desk.account.usedMargin)}`:(m?.symbol??'USTEC')+' · '+(m?.bid!==undefined&&!m.stale?'Quote received':'Connect to verify')}</p></section>
   </div>
-  <article style={box}><h2>Admin access</h2>
-   <p>Use the portal admin token, not your Exness API key. It stays in this browser tab's memory only.</p>
+  <MyAccount/>
+  <MarketReference asset="NASDAQ"/><AnalysisPanel/><MarketCards asset="NASDAQ"/>
+  <ExternalSignals token={token}/>
+
+  <details style={box}><summary><strong>Owner access</strong> — the portal's own server-side account and 24/7 engine (admin token)</summary>
+  <article style={box}><h2>Owner access</h2>
+   <p>This is only for the portal owner's server-side account. Visitors connect their own account above. The admin token stays in this browser tab's memory only.</p>
    <input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="Admin token"/>{' '}
    <button disabled={!token} onClick={()=>void connect()}>Connect</button>
    {status&&<p>Exness connection: {status.connection?.ok?'Connected':'Unverified'} · {m?.symbol??'USTEC'} {m?.bid!==undefined&&!m.stale?'quote received':'fresh quote unverified'}</p>}
    {error&&<p>{error}</p>}{msg&&<p><strong>{msg}</strong></p>}
   </article>
-
-  <MarketReference asset="NASDAQ"/><AnalysisPanel/><MarketCards asset="NASDAQ"/>
 
   {connected&&<>
    <article style={box}><h2>Controls</h2>
@@ -90,8 +94,6 @@ export default function NqDesk(){
     <p>Autopilot: {desk.autopilot?`${desk.autopilot.mode.toUpperCase()} — ${desk.autopilot.status}`:'off (set NQ_AUTOSTART=live or dry on the server to run without any clicks)'}. A manual Disarm or the kill switch pauses it.</p>
     <p>Without autopilot the engine starts disarmed after every server restart. Live trading must also be switched on in the server environment (NQ_LIVE_ENABLED).</p>
    </article>
-
-   <ExternalSignals token={token}/>
 
    <article style={box}><h2>Open USTEC positions · slots {desk.positions?.length??0}/{desk.settings?.maxSlots??7}</h2>
     {desk.positions&&desk.positions.length>0?<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr><th align="left">ID</th><th align="left">Side</th><th align="left">Lots</th><th align="left">Open price</th><th align="left">Opened</th><th align="left">Managed</th></tr></thead><tbody>
@@ -114,5 +116,6 @@ export default function NqDesk(){
     </tbody></table>:<p>No decisions recorded yet.</p>}
    </article>
   </>}
+  </details>
  </section>;
 }

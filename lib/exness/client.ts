@@ -1,4 +1,4 @@
-import type {KeyObject} from 'node:crypto';
+import {createHash,type KeyObject} from 'node:crypto';
 import {loadPrivateKey,signedHeaders} from './signing';
 
 /**
@@ -44,8 +44,14 @@ export function assertExnessHost(raw:string):URL{
  if(u.protocol!=='https:'||!/(^|\.)(exness\.com|exness-api\.com)$/.test(u.hostname)||u.username||u.password||u.port)throw new ExnessError('config',null,undefined,'Exness host is not allowed');
  return u;
 }
+// Keyed by account AND a fingerprint of the secret, so two sessions that claim the same account id can never share (or borrow) a key.
 const keyCache=shared('keys',()=>new Map<string,KeyObject>());
-export const keyFor=(c:ExnessConfig)=>{let k=keyCache.get(c.accountId);if(!k){k=loadPrivateKey(c.secret);keyCache.set(c.accountId,k);}return k;};
+const fingerprint=(c:ExnessConfig)=>createHash('sha256').update(c.accountId+'\0'+c.secret).digest('base64url');
+export const keyFor=(c:ExnessConfig)=>{
+ const id=fingerprint(c);let k=keyCache.get(id);
+ if(!k){if(keyCache.size>200)keyCache.clear();k=loadPrivateKey(c.secret);keyCache.set(id,k);}
+ return k;
+};
 
 async function request(c:ExnessConfig,host:string,pathWithQuery:string,stage:string):Promise<unknown>{
  if(!isReadOnlyPath(pathWithQuery,c.accountId))throw new ExnessError(stage,null,undefined,'Blocked: only read-only market-data paths may be called');
@@ -63,22 +69,30 @@ async function request(c:ExnessConfig,host:string,pathWithQuery:string,stage:str
 }
 
 // ---------------------------------------------------------------- access point (cached)
-const AP=shared('accessPoint',()=>({hit:undefined as {key:string;url:string;at:number}|undefined,pending:undefined as Promise<string>|undefined}));
+const AP=shared('accessPoint',()=>({hits:new Map<string,{url:string;at:number}>(),pending:new Map<string,Promise<string>>()}));
+const apKey=(c:ExnessConfig)=>c.gateway+'|'+c.accountId;
 export function accessPoint(c:ExnessConfig):Promise<string>{
- const key=c.gateway+'|'+c.accountId;
- if(AP.hit&&AP.hit.key===key&&Date.now()-AP.hit.at<30*60_000)return Promise.resolve(AP.hit.url);
- return AP.pending??=request(c,c.gateway,'/v1/trading/access-point?account_id='+encodeURIComponent(c.accountId),'discovery').then(j=>{
-  const p=(j as {access_point?:unknown})?.access_point;
-  if(typeof p!=='string')throw new ExnessError('discovery',null,undefined,'Unexpected discovery response');
-  const url=assertExnessHost(p).origin;AP.hit={key,url,at:Date.now()};return url;
- }).finally(()=>{AP.pending=undefined;});
+ const key=apKey(c),hit=AP.hits.get(key);
+ if(hit&&Date.now()-hit.at<30*60_000)return Promise.resolve(hit.url);
+ let p=AP.pending.get(key);
+ if(!p){
+  if(AP.hits.size>200)AP.hits.clear();
+  p=request(c,c.gateway,'/v1/trading/access-point?account_id='+encodeURIComponent(c.accountId),'discovery').then(j=>{
+   const a=(j as {access_point?:unknown})?.access_point;
+   if(typeof a!=='string')throw new ExnessError('discovery',null,undefined,'Unexpected discovery response');
+   const url=assertExnessHost(a).origin;AP.hits.set(key,{url,at:Date.now()});return url;
+  }).finally(()=>{AP.pending.delete(key);});
+  AP.pending.set(key,p);
+ }
+ return p;
 }
-export const resetAccessPoint=()=>{AP.hit=undefined;};
+/** Forgets the cached access point (all accounts, or just one). */
+export const resetAccessPoint=(c?:ExnessConfig)=>{if(c)AP.hits.delete(apKey(c));else AP.hits.clear();};
 /** GET on the account's access point. Rediscovers once if the cached access point stopped answering. */
 export async function exnessGet(c:ExnessConfig,pathWithQuery:string,stage:string):Promise<unknown>{
  try{return await request(c,await accessPoint(c),pathWithQuery,stage);}
  catch(e){
-  if(e instanceof ExnessError&&(e.status===null||(e.status!==null&&e.status>=500))){resetAccessPoint();return request(c,await accessPoint(c),pathWithQuery,stage);}
+  if(e instanceof ExnessError&&(e.status===null||(e.status!==null&&e.status>=500))){resetAccessPoint(c);return request(c,await accessPoint(c),pathWithQuery,stage);}
   throw e;
  }
 }

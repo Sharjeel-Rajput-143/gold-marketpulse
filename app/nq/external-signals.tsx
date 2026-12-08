@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 
-/** External Signal Consensus: informational only, never connected to order execution. Admin token required (same as the rest of the desk). */
+/** External Signal Consensus: informational only, never connected to order execution. Public view without a token (Twelve Data left out); the owner's admin token adds every provider. */
 type Tf='M1'|'M5'|'M15'|'M30'|'H1'|'H4'|'D1';
 const TFS:Tf[]=['M1','M5','M15','M30','H1','H4','D1'],PRIORITY:Tf[]=['M5','M15','H1'];
 type Group={score:number|null;rating:string;counts:{buy:number;sell:number;neutral:number}}|null;
@@ -23,21 +23,22 @@ const time=(t:number|null)=>t===null?'—':new Date(t).toLocaleString([], {hour1
 function Badge({text,color,title}:{text:string;color:string;title?:string}){return <span title={title} style={{display:'inline-block',padding:'1px 6px',borderRadius:4,fontSize:12,fontWeight:600,color:'#fff',background:color,whiteSpace:'nowrap'}}>{text}</span>;}
 function Status({s}:{s:string}){return <span style={{fontSize:11,fontWeight:700,color:stat(s)}}>{s}</span>;}
 
-export default function ExternalSignals({token,initial}:{token:string;initial?:unknown}){
+export default function ExternalSignals({token='',initial}:{token?:string;initial?:unknown}){
  const [data,setData]=useState<Payload|null>((initial as Payload|undefined)??null),[err,setErr]=useState(''),[tf,setTf]=useState<Tf>('M15'),[quote,setQuote]=useState<Payload['quote']>((initial as Payload|undefined)?.quote??null);
  const tokenRef=useRef(token);tokenRef.current=token;
+ const auth=():Record<string,string>=>tokenRef.current?{Authorization:'Bearer '+tokenRef.current}:{};
  useEffect(()=>{
   let on=true,busy=false;
-  const load=async()=>{if(busy||!tokenRef.current)return;busy=true;try{
-   const r=await fetch('/api/nq/external-signals',{headers:{Authorization:'Bearer '+tokenRef.current},cache:'no-store'});
-   if(!r.ok)throw Error(r.status===401?'Admin token rejected':'External signals unavailable');
+  const load=async()=>{if(busy)return;busy=true;try{
+   const r=await fetch('/api/nq/external-signals',{headers:auth(),cache:'no-store'});
+   if(!r.ok)throw Error(r.status===401?'Owner token rejected':'External signals unavailable');
    const j=await r.json() as Payload;if(on){setData(j);setQuote(j.quote);setErr('');}
   }catch(e){if(on)setErr(e instanceof Error?e.message:'Failed');}finally{busy=false;}};
   void load();const t=setInterval(load,30000);return()=>{on=false;clearInterval(t);};
  },[]);
  useEffect(()=>{
   let on=true,busy=false;
-  const q=async()=>{if(busy||!tokenRef.current)return;busy=true;try{const r=await fetch('/api/nq/external-signals?quote=1',{headers:{Authorization:'Bearer '+tokenRef.current},cache:'no-store'});if(r.ok){const j=await r.json();if(on&&j.quote)setQuote(j.quote);}}catch{/* keep last */}finally{busy=false;}};
+  const q=async()=>{if(busy)return;busy=true;try{const r=await fetch('/api/nq/external-signals?quote=1',{headers:auth(),cache:'no-store'});if(r.ok){const j=await r.json();if(on&&j.quote)setQuote(j.quote);}}catch{/* keep last */}finally{busy=false;}};
   const t=setInterval(q,3000);return()=>{on=false;clearInterval(t);};
  },[]);
 
