@@ -61,8 +61,6 @@ export default function NqDesk(){
    <section className="market-mini"><small>EMA 9/20 signal</small><h3>{(desk?.signal?.direction??signal?.direction)??'WAIT'}</h3><p>{desk?.signal?.reason??signal?.reason??'Fresh Exness data required'}</p></section>
    <section className="market-mini"><small>Account (USC)</small><h3>{connected&&desk.account?num(desk.account.equity):'—'}</h3><p>{connected&&desk.account?`Balance ${num(desk.account.balance)} · margin ${num(desk.account.usedMargin)}`:(m?.symbol??'USTEC')+' · '+(m?.bid!==undefined&&!m.stale?'Quote received':'Connect to verify')}</p></section>
   </div>
-  <MarketReference asset="NASDAQ"/><AnalysisPanel/><MarketCards asset="NASDAQ"/>
-
   <article style={box}><h2>Admin access</h2>
    <p>Use the portal admin token, not your Exness API key. It stays in this browser tab's memory only.</p>
    <input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="Admin token"/>{' '}
@@ -70,6 +68,8 @@ export default function NqDesk(){
    {status&&<p>Exness connection: {status.connection?.ok?'Connected':'Unverified'} · {m?.symbol??'USTEC'} {m?.bid!==undefined&&!m.stale?'quote received':'fresh quote unverified'}</p>}
    {error&&<p>{error}</p>}{msg&&<p><strong>{msg}</strong></p>}
   </article>
+
+  <MarketReference asset="NASDAQ"/><AnalysisPanel/><MarketCards asset="NASDAQ"/>
 
   {connected&&<>
    <article style={box}><h2>Controls</h2>
