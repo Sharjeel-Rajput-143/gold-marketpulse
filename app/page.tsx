@@ -1,4 +1,5 @@
 'use client';
+import MarketCards from './market-cards';
 import MarketReference from './market-reference';
 import PolymarketIntelligence from './polymarket-intelligence';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
@@ -411,6 +412,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    <p>These are simple, untested rules for context only. Prices are public reference data and can differ from your Exness chart. Not investment advice.</p></details>
 
   </>}
+  <MarketCards key={marketAsset} asset={marketAsset}/>
   </>}
 
   {tab==='news'&&<>
