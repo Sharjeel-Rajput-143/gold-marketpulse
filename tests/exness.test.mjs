@@ -52,11 +52,11 @@ test('only lib/exness/trading.ts can send an order, and it can only open/close p
   assert.ok(!/\/positions/.test(src),f+' references the positions endpoint');
  }
 });
-test('the order sender is imported only by the NQ wiring, the owner state route and the visitor desk',()=>{
+test('the order sender is imported only by the NQ wiring and its admin state route',()=>{
  const found=[];
  const walk=d=>{for(const f of readdirSync(d,{withFileTypes:true})){if(['node_modules','.next','.test-build','.git'].includes(f.name))continue;const p=d+'/'+f.name;if(f.isDirectory())walk(p);else if(/\.(ts|tsx)$/.test(f.name)&&/from\s+['"][^'"]*exness\/trading['"]|import\(['"][^'"]*exness\/trading['"]\)/.test(readFileSync(p,'utf8')))found.push(p);}};
  walk('lib');walk('app');
- assert.deepEqual(found.sort(),['app/api/nq/state/route.ts','lib/nq-live.ts','lib/nq-visitor.ts']);
+ assert.deepEqual(found.sort(),['app/api/nq/state/route.ts','lib/nq-live.ts']);
 });
 test('host allowlist: https exness hosts only, no credentials or ports',()=>{
  assert.equal(CL.assertExnessHost('https://ap-1.exness.com').hostname,'ap-1.exness.com');assert.equal(CL.assertExnessHost('gw.exness-api.com').protocol,'https:');
