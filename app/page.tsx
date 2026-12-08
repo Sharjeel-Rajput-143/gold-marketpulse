@@ -229,7 +229,7 @@ export default function Dashboard(){
  const [source,setSource]=useState('ALL'),[query,setQuery]=useState(''),[limit,setLimit]=useState(PAGE);
  const [tf,setTf]=useState<Timeframe>('1h');
  const [tab,setTabState]=useState<Tab>('overview');
- const [marketAsset,setMarketAsset]=useState<'GOLD'|'BTC'|'NASDAQ'|'XAG'>('GOLD');
+ const [marketAsset,setMarketAsset]=useState<'GOLD'|'BTC'|'XAG'>('GOLD');
  const [mobileMore,setMobileMore]=useState(false);
  useEffect(()=>{if(!mobileMore)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setMobileMore(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[mobileMore]);
  const setTab=useCallback((t:Tab)=>{setTabState(t);history.replaceState(null,'','#'+t);window.scrollTo({top:0});},[]);
@@ -347,7 +347,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
    <article><div className="sectionhead"><h2>🕒 Latest news</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
     <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
  return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
-  <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
+  <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}</a>)}<a href="/nq">NQ Trading Desk</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>No trading execution</div></aside>
  <main id="overview" className={tab==='news'?'news-view':tab==='markets'?'markets-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Gold · Bitcoin · NASDAQ · Silver · Pakistan time (PKT)</p></div>
@@ -377,8 +377,8 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='markets'&&<>
-  <section className="market-switch" aria-label="Choose market" style={{gridTemplateColumns:'repeat(4,minmax(0,1fr))'}}>{([['GOLD','🥇','Gold','XAU/USD'],['BTC','₿','Bitcoin','BTC/USD'],['NASDAQ','📈','NASDAQ','USTEC'],['XAG','🥈','Silver','XAG/USD']] as const).map(([asset,icon,name,symbol])=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{icon}</span><span><strong>{name}</strong><small>{symbol}</small></span></button>)}</section>
-  {marketAsset==='NASDAQ'||marketAsset==='XAG'?<MarketReference key={marketAsset} asset={marketAsset}/>:<>
+  <section className="market-switch" aria-label="Choose market" style={{gridTemplateColumns:'repeat(3,minmax(0,1fr))'}}>{([['GOLD','🥇','Gold','XAU/USD'],['BTC','₿','Bitcoin','BTC/USD'],['XAG','🥈','Silver','XAG/USD']] as const).map(([asset,icon,name,symbol])=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{icon}</span><span><strong>{name}</strong><small>{symbol}</small></span></button>)}</section>
+  {marketAsset==='XAG'?<MarketReference key={marketAsset} asset={marketAsset}/>:<>
   <div className="market-heading"><h2>{marketAsset==='GOLD'?'Gold market':'Bitcoin market'}</h2><p>Live reference price, technical trend and news sentiment for the selected asset.</p></div>
   <div className="tfbar" role="tablist" aria-label="Timeframe"><small>TIMEFRAME</small>{TIMEFRAMES.map(t=><button key={t} role="tab" aria-selected={tf===t} className={tf===t?'active':''} onClick={()=>setTf(t)}>{TF_LABEL[t]}</button>)}</div>
 
@@ -430,6 +430,6 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  {([['overview','Home','M3 10l9-7 9 7v11h-6v-7H9v7H3z'],['markets','Markets','M3 20h18M5 15l5-5 4 3 6-8M16 5h4v4'],['news','News','M4 4h16v16H4zM8 8h8M8 12h8M8 16h5'],['calendar','Calendar','M4 6h16v15H4zM8 3v6M16 3v6M4 11h16']] as const).map(([id,label,path])=><a key={id} href={'#'+id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setMobileMore(false);setTab(id);}}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg><span>{label}</span></a>)}
  <button className={mobileMore||tab==='settings'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span></button>
  </nav>
- {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#settings" aria-current={tab==='settings'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('settings');}}>⚙️ Settings</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
+ {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#settings" aria-current={tab==='settings'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('settings');}}>⚙️ Settings</a><a href="/nq">NQ Trading Desk</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
 </div>;
 }
