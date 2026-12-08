@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import PriceProfile from './price-profile';
 import AnalysisPanel from './analysis-panel';
 import MarketReference from '../market-reference';
 import MarketCards from '../market-cards';
@@ -62,7 +63,7 @@ export default function NqDesk(){
    <section className="market-mini"><small>EMA 9/20 signal</small><h3>{(desk?.signal?.direction??signal?.direction)??'WAIT'}</h3><p>{desk?.signal?.reason??signal?.reason??'Fresh Exness data required'}</p></section>
    <section className="market-mini"><small>Account (USC)</small><h3>{connected&&desk.account?num(desk.account.equity):'—'}</h3><p>{connected&&desk.account?`Balance ${num(desk.account.balance)} · margin ${num(desk.account.usedMargin)}`:(m?.symbol??'USTEC')+' · '+(m?.bid!==undefined&&!m.stale?'Quote received':'Connect to verify')}</p></section>
   </div>
-  <div className="nq-terminal-grid"><div><MarketReference asset="NASDAQ"/><AnalysisPanel/></div><div><MyAccount/><article className="compact-market"><h2>Position capacity</h2><p>{connected?(desk.positions?.length??0)+' / '+(desk.settings?.maxSlots??7)+' slots occupied':'Connect owner account to view capacity'}</p><div className="nq-slots">{Array.from({length:Math.min(20,desk?.settings?.maxSlots??7)},(_,i)=><span key={i} className={connected&&i<(desk.positions?.length??0)?'occupied':''}>{i+1}</span>)}</div><p>Execution: {connected?mode.toUpperCase():'Unverified'} · {desk?.autopilot?.status??'Autopilot status unavailable'}</p></article></div></div><MarketCards asset="NASDAQ"/>
+  <div className="nq-terminal-grid"><div><MarketReference asset="NASDAQ"/><AnalysisPanel/></div><div><PriceProfile/><MyAccount/><article className="compact-market"><h2>Position capacity</h2><p>{connected?(desk.positions?.length??0)+' / '+(desk.settings?.maxSlots??7)+' slots occupied':'Connect owner account to view capacity'}</p><div className="nq-slots">{Array.from({length:Math.min(20,desk?.settings?.maxSlots??7)},(_,i)=><span key={i} className={connected&&i<(desk.positions?.length??0)?'occupied':''}>{i+1}</span>)}</div><p>Execution: {connected?mode.toUpperCase():'Unverified'} · {desk?.autopilot?.status??'Autopilot status unavailable'}</p></article></div></div><MarketCards asset="NASDAQ"/>
   <ExternalSignals token={token}/>
 
   <details style={box}><summary><strong>Owner access</strong> — the portal's own server-side account and 24/7 engine (admin token)</summary>
