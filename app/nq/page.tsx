@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import AnalysisPanel from './analysis-panel';
 import MarketReference from '../market-reference';
 import MarketCards from '../market-cards';
+import ExternalSignals from './external-signals';
 type Status={connection?:{ok:boolean};marketData?:Record<string,{available:boolean;symbol?:string;bid?:number;stale?:boolean}>};
 type Signal={direction:string;reason:string;ema9:number|null;ema20:number|null};
 type Decision={t:number;mode:string;barAt:number|null;signal:string;action:string;ok:boolean;reason:string;detail?:string};
@@ -89,6 +90,8 @@ export default function NqPage(){
     <p>Autopilot: {desk.autopilot?`${desk.autopilot.mode.toUpperCase()} — ${desk.autopilot.status}`:'off (set NQ_AUTOSTART=live or dry on the server to run without any clicks)'}. A manual Disarm or the kill switch pauses it.</p>
     <p>Without autopilot the engine starts disarmed after every server restart. Live trading must also be switched on in the server environment (NQ_LIVE_ENABLED).</p>
    </article>
+
+   <ExternalSignals token={token}/>
 
    <article style={box}><h2>Open USTEC positions · slots {desk.positions?.length??0}/{desk.settings?.maxSlots??7}</h2>
     {desk.positions&&desk.positions.length>0?<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr><th align="left">ID</th><th align="left">Side</th><th align="left">Lots</th><th align="left">Open price</th><th align="left">Opened</th><th align="left">Managed</th></tr></thead><tbody>
