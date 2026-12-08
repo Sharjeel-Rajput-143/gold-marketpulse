@@ -1,42 +1,52 @@
-import {createPrivateKey,createPublicKey,createHash,sign} from 'node:crypto';
+import {ExnessError,exnessConfig,exnessGet,missingConfig} from '../../../../lib/exness/client';
+import {EXNESS_BASES,exnessHealth,instrumentNames,reasonOf,resolveInstrument} from '../../../../lib/exness/market';
+import {exnessQuote} from '../../../../lib/exness/quotes';
+import {feedStatus} from '../../../../lib/exness/ticks';
+import {noStore,requireAdmin} from '../../../../lib/security/guard';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-let cached:{at:number;result:Record<string,unknown>}|undefined;
-let pending:Promise<Record<string,unknown>>|undefined;
-async function failure(r:Response,stage:string){
- let code:number|undefined;
- try{const j=await r.json();const n=Number(j?.code ?? j?.error?.code);if([1000,1001,1002].includes(n))code=n;}catch{}
- return {ok:false,stage,http:r.status,checkedAt:new Date().toISOString(),responseType:(r.headers.get('content-type')||'').includes('json')?'json':'other',...(code!==undefined?{code,reason:({1000:'AUTH_INVALID_API_KEY',1001:'AUTH_INVALID_SIGNATURE',1002:'AUTH_PERMISSION_DENIED'} as Record<number,string>)[code]}:{reason:'Unclassified upstream error'})};
-}
+
+/**
+ * ADMIN ONLY (same bearer token as the other admin routes). A read-only Exness diagnostic: connection, limits, instrument availability, a
+ * market-data probe and the live-stream state. It never returns the account id, API key, secret or the account's access-point address,
+ * and it cannot place or change any trade (the Exness client only allows read-only GET paths).
+ */
+let cached:{at:number;result:Record<string,unknown>}|undefined,pending:Promise<Record<string,unknown>>|undefined;
+
 async function check():Promise<Record<string,unknown>>{
- const api=process.env.EXNESS_LIVE_API_KEY?.trim(),secret=process.env.EXNESS_LIVE_API_SECRET?.trim(),account=process.env.EXNESS_LIVE_ACCOUNT_ID?.trim(),gateway=process.env.EXNESS_GATEWAY_URL?.trim();
- if(!api||!secret||!account||!gateway)return {ok:false,stage:'configuration',reason:'Missing server configuration',missing:Object.entries({EXNESS_LIVE_API_KEY:api,EXNESS_LIVE_API_SECRET:secret,EXNESS_LIVE_ACCOUNT_ID:account,EXNESS_GATEWAY_URL:gateway}).filter(([,value])=>!value).map(([name])=>name)};
- let stage='key';
+ const checkedAt=new Date().toISOString(),cfg=exnessConfig();
+ if(!cfg)return {ok:false,stage:'configuration',reason:'Missing server configuration',missing:missingConfig(),checkedAt};
+ const out:Record<string,unknown>={ok:false,checkedAt};
  try{
- const key=/^[a-f0-9]{128}$/i.test(secret)?createPrivateKey({key:Buffer.concat([Buffer.from('302e020100300506032b657004220420','hex'),Buffer.from(secret.slice(0,64),'hex')]),format:'der',type:'pkcs8'}):createPrivateKey(secret.replace(/\\n/g,'\n'));
- if(key.asymmetricKeyType!=='ed25519')return {ok:false,stage,reason:'Expected Ed25519 key'};
- if(/^[a-f0-9]{128}$/i.test(secret)&&!createPublicKey(key).export({format:'der',type:'spki'}).subarray(-32).equals(Buffer.from(secret.slice(64),'hex')))return {ok:false,stage,reason:'Key public half mismatch'};
- async function get(host:string,path:string){
- const url=new URL(host);
- if(url.protocol!=='https:'||!/(^|\.)(exness\.com|exness-api\.com)$/.test(url.hostname)||url.username||url.password||url.port)throw Error('Invalid host');
- const timestamp=Date.now(),payload=Buffer.from(JSON.stringify({api_key:api,idempotency_key:'',timestamp,sign_version:1,method:'GET',path,body_hash:createHash('sha256').update('').digest('base64url')}));
- return fetch(url.origin+path,{headers:{'EXN-API-KEY':api!,'EXN-IDEMPOTENCY-KEY':'','EXN-TIMESTAMP':String(timestamp),'EXN-SIGN-VERSION':'1','EXN-DATA':payload.toString('base64url'),'EXN-SIGN':sign(null,payload,key).toString('base64url'),'User-Agent':'BlueSharkMarketPulse/1.0','Accept':'application/json'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});
+  await exnessGet(cfg,`/v1/configuration/accounts/${cfg.accountId}/account`,'account-read');
+  out.connection={ok:true,stage:'account-read'};
+ }catch(e){return {...out,stage:e instanceof ExnessError?e.stage:'connection',reason:reasonOf(e),connection:{ok:false}};}
+ try{
+  const lim=await exnessGet(cfg,`/v1/configuration/accounts/${cfg.accountId}/limits`,'limits') as {limits?:{rest?:{methods?:{api_operation_id?:string;rate_limit?:{limit?:number;window_seconds?:number};limits?:{max_candles_per_request?:number}}[]};websocket?:{global_account_limits?:{max_active_connections?:number}}}};
+  const c=lim.limits?.rest?.methods?.find(m=>m.api_operation_id==='getCandleHistory');
+  out.limits={candlesPerRequest:c?.limits?.max_candles_per_request??null,candleRequests:c?.rate_limit?`${c.rate_limit.limit}/${c.rate_limit.window_seconds}s`:null,websocketConnections:lim.limits?.websocket?.global_account_limits?.max_active_connections??null};
+ }catch(e){out.limits={error:reasonOf(e)};}
+ const market:Record<string,unknown>={};
+ let names:string[]=[];
+ try{names=await instrumentNames(cfg);out.instruments={count:names.length};}catch(e){out.instruments={error:reasonOf(e)};}
+ for(const base of EXNESS_BASES){
+  const symbol=resolveInstrument(base,names,process.env['EXNESS_SYMBOL_'+base]);
+  if(!symbol){market[base]={available:false};continue;}
+  try{const q=await exnessQuote(base);market[base]={available:true,symbol,bid:q.bid,ask:q.ask,spread:q.spread,via:q.via,ageSeconds:Math.round(q.ageMs/1000),stale:q.stale};}
+  catch(e){market[base]={available:true,symbol,error:reasonOf(e)};}
  }
- stage='discovery';
- const d=await get(gateway,'/v1/trading/access-point?account_id='+encodeURIComponent(account));
- if(!d.ok)return failure(d,stage);
- const j=await d.json();
- if(typeof j.access_point!=='string')return {ok:false,stage,reason:'Unexpected discovery response'};
- stage='account-read';
- const r=await get(j.access_point.startsWith('https://')?j.access_point:'https://'+j.access_point,'/v1/configuration/accounts/'+encodeURIComponent(account)+'/account');
- if(!r.ok)return failure(r,stage);
- return {ok:true,stage:'account-read',checkedAt:new Date().toISOString()};
- }catch{return {ok:false,stage,reason:'Connection or configuration error'};}
+ out.marketData=market;
+ out.stream=feedStatus();
+ out.health=exnessHealth();
+ out.ok=Object.values(market).some(m=>(m as {bid?:number}).bid!==undefined);
+ out.readOnly=true;
+ return out;
 }
-export async function GET(){
- if(!cached||Date.now()-cached.at>300000){
- pending??=check().then(result=>{cached={at:Date.now(),result};return result;}).finally(()=>{pending=undefined;});
- await pending;
+export async function GET(req:Request){
+ const denied=requireAdmin(req);if(denied)return denied;
+ if(!cached||Date.now()-cached.at>30_000){
+  pending??=check().then(result=>{cached={at:Date.now(),result};return result;}).finally(()=>{pending=undefined;});
+  await pending;
  }
- return Response.json(cached!.result,{headers:{'Cache-Control':'no-store'}});
+ return Response.json(cached!.result,{headers:noStore});
 }

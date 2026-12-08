@@ -1,6 +1,11 @@
 import type {Asset} from './types';
+import {BASE_FOR_ASSET,reasonOf} from './exness/market';
+import {exnessChange24h,exnessQuote} from './exness/quotes';
 
-export type LivePrice={asset:Asset;price:number;changePct24h:number|null;source:string;/** when we fetched it */at:string;/** when the provider says it last updated */providerAt:string|null;note?:string};
+export type LivePrice={asset:Asset;price:number;changePct24h:number|null;source:string;/** when we fetched it */at:string;/** when the provider says it last updated */providerAt:string|null;note?:string;
+ /** Exness only: the two sides of the market, and their difference (the real spread) */bid?:number;ask?:number;spread?:number;
+ /** true when Exness has not produced a new quote for 2+ minutes (market closed or feed idle); the last price is shown */stale?:boolean;
+ /** set when this price is NOT from Exness: why Exness was not used */fallbackFrom?:string};
 export type LivePrices={at:string;prices:Partial<Record<Asset,LivePrice>>;errors:Partial<Record<Asset,string>>};
 
 const num=(v:unknown):number|null=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:null;};
@@ -59,13 +64,18 @@ export const goldSpotFresh=(providerAt:string|null,now=Date.now())=>{const t=pro
 export async function referenceBasis(asset:Asset):Promise<Basis|null>{
  try{
   const b=await binance(),measuredAt=new Date().toISOString();
+  // best reference: the live Exness bid, so fallback candles land on the same price level as the Exness Terminal
+  try{
+   const q=await exnessQuote(BASE_FOR_ASSET[asset]);
+   if(!q.stale&&q.via!=='1-minute candle'){const f=basisFactor(q.bid,(asset==='BTC'?b.BTCUSDT:b.PAXGUSDT)?.price);if(f)return {factor:f,reference:`Exness ${BASE_FOR_ASSET[asset]} bid`,measuredAt};}
+  }catch{/* Exness unavailable: use the public USD references below */}
   if(asset==='BTC'){const k=await kraken(),f=basisFactor(k.price,b.BTCUSDT?.price);return f?{factor:f,reference:'Kraken BTC/USD',measuredAt}:null;}
   const g=await goldSpot();if(!goldSpotFresh(g.providerAt))return null;
   const f=basisFactor(g.price,b.PAXGUSDT?.price);return f?{factor:f,reference:'gold XAU/USD spot',measuredAt}:null;
  }catch{return null;}
 }
 
-async function btc():Promise<LivePrice>{
+async function btcFallback():Promise<LivePrice>{
  const at=new Date().toISOString();
  // Price from the USD-quoted market (Exness BTCUSD is USD); the rolling 24h % comes from Binance, as Kraken only gives "since 00:00 UTC".
  try{
@@ -77,7 +87,7 @@ async function btc():Promise<LivePrice>{
   return {asset:'BTC',price:t.price,changePct24h:t.changePct,source:'Binance BTC/USDT',at,providerAt:null,note:'Fallback: quoted in USDT, so it can sit slightly above BTC/USD.'};
  }
 }
-async function gold():Promise<LivePrice>{
+async function goldFallback():Promise<LivePrice>{
  const at=new Date().toISOString();
  // 24h % comes from PAXG (a rolling 24h figure); spot XAU itself has no free % field.
  let change:number|null=null,paxg:number|null=null;
@@ -85,6 +95,23 @@ async function gold():Promise<LivePrice>{
  try{const g=await goldSpot();return {asset:'GOLD',price:g.price,changePct24h:change,source:'Gold API XAU/USD spot',at,providerAt:g.providerAt,note:'Spot price; the provider updates about once a minute. 24h % is from the PAXG gold token.'};}
  catch(e){if(paxg===null)throw e;return {asset:'GOLD',price:paxg,changePct24h:change,source:'Binance PAXG/USDT (gold token)',at,providerAt:null,note:'Fallback: PAXG is a token and can trade away from XAU spot (about 0.1–1%).'};}
 }
+
+/**
+ * Exness first: the bid the Exness Terminal charts, with the real ask and spread. Only when Exness cannot be used (not configured, rejected
+ * key, network error, no quote) does the public source take over, and the card then says so and why. A stale Exness quote (market closed) is
+ * still the Exness price, flagged, rather than a different market's price.
+ */
+async function withExness(asset:Asset,fallback:()=>Promise<LivePrice>):Promise<LivePrice>{
+ let why:string;
+ try{
+  const base=BASE_FOR_ASSET[asset],q=await exnessQuote(base),change=await exnessChange24h(base,q.bid);
+  return {asset,price:q.bid,bid:q.bid,...(q.ask!==null?{ask:q.ask,spread:q.spread??undefined}:{}),changePct24h:change,source:`Exness ${base} (bid, ${q.via})`,at:new Date().toISOString(),providerAt:new Date(q.at).toISOString(),stale:q.stale||undefined,
+   note:q.stale?`No new Exness quote for ${Math.round(q.ageMs/60000)} min: the market may be closed. Showing the last Exness price.`:q.ask===null?'Bid from Exness candle data; the live ask is not available right now.':'Live Exness bid and ask.'};
+ }catch(e){why=reasonOf(e);}
+ const p=await fallback();
+ return {...p,source:`${p.source} (fallback)`,fallbackFrom:`Exness unavailable: ${why}`,note:[`Not an Exness price: Exness is unavailable (${why}).`,p.note].filter(Boolean).join(' ')};
+}
+const btc=()=>withExness('BTC',btcFallback),gold=()=>withExness('GOLD',goldFallback);
 
 export async function livePrices():Promise<LivePrices>{
  const [b,g]=await Promise.allSettled([btc(),gold()]);

@@ -1,5 +1,7 @@
 import {techSignal} from './indicators';
 import {referenceBasis} from './prices';
+import {BASE_FOR_ASSET,getExnessBars,reasonOf} from './exness/market';
+import type {TF} from './strategies/types';
 import type {Asset,Candle,TechError,TechSignal,TechSnapshot,Timeframe} from './types';
 
 export const TIMEFRAMES:Timeframe[]=['5m','15m','30m','1h','4h','1d'];
@@ -35,8 +37,15 @@ const providers:Provider[]=[
  {name:'Kraken',load:async(a,tf)=>parseKrakenOhlc(await json(`https://api.kraken.com/0/public/OHLC?pair=${KRAKEN_PAIR[a]}&interval=${KRAKEN_MINUTES[tf]}`))},
 ];
 
+const EXNESS_TF:Record<Timeframe,TF>={'5m':'M5','15m':'M15','30m':'M30','1h':'H1','4h':'H4','1d':'D1'};
 async function load(asset:Asset,tf:Timeframe):Promise<TechSignal>{
  const errors:string[]=[];
+ // Exness bid candles first: the same prices the Exness Terminal charts. Public sources only when Exness cannot be used, and labelled so.
+ let why:string;
+ try{
+  const e=await getExnessBars(BASE_FOR_ASSET[asset],EXNESS_TF[tf]);
+  return techSignal(asset,tf,e.bars.slice(-LIMIT).map(b=>({t:b.timestamp,o:b.open,h:b.high,l:b.low,c:b.close})),`Exness ${e.instrument} (bid)`);
+ }catch(err){why=reasonOf(err);errors.push('Exness: '+why);}
  for(const p of providers){
   try{
    let candles=await p.load(asset,tf),label=p.name;
@@ -44,7 +53,7 @@ async function load(asset:Asset,tf:Timeframe):Promise<TechSignal>{
     const b=await referenceBasis(asset);
     if(b){const f=b.factor;candles=candles.map(c=>({t:c.t,o:c.o*f,h:c.h*f,l:c.l*f,c:c.c*f}));label=`Binance, adjusted to ${b.reference}`;}
    }
-   return techSignal(asset,tf,candles,label);
+   return techSignal(asset,tf,candles,`${label}, FALLBACK: Exness unavailable (${why})`);
   }
   catch(e){errors.push(`${p.name}: ${e instanceof Error?e.message:e}`);}
  }

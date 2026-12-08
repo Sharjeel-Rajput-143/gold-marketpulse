@@ -2,6 +2,7 @@ import type {Asset} from '../types';
 import {ALL_TF,TF_MS,type Bar,type TF} from './types';
 import {aggregate,MONDAY_ANCHOR} from './aggregate';
 import {referenceBasis,type Basis} from '../prices';
+import {BASE_FOR_ASSET,getExnessBars,reasonOf} from '../exness/market';
 
 const BINANCE:Record<TF,string>={M1:'1m',M3:'3m',M5:'5m',M15:'15m',M30:'30m',H1:'1h',H4:'4h',D1:'1d',W1:'1w'};
 /** Kraken has no 3-minute candles, so M3 is BUILT from completed M1 candles when Binance is unavailable (see aggregate.ts). */
@@ -31,7 +32,21 @@ export type CandleSet={asset:Asset;tf:TF;bars:Bar[];source:string;fetchedAt:numb
  /** true when the candles are quoted in USDT / a token (Binance), so they can be moved onto the USD reference */needsBasis?:boolean;
  /** set on the sets handed to strategies: the USD reference adjustment that was applied */basis?:Basis};
 async function json(url:string){const r=await fetch(url,{signal:AbortSignal.timeout(8000),cache:'no-store'});if(!r.ok)throw Error(`HTTP ${r.status}`);return r.json();}
+const EXNESS_NOTE='Exness BID candles, the prices the Exness Terminal charts by default. Exness volume is a tick count, not traded volume, so volume-based strategies are unavailable on this data instead of using a made-up figure.';
+/**
+ * Exness first. Only if Exness cannot supply the candles (not configured, rejected key, network error) does the public chain below take
+ * over, and the data source then says "fallback" and why, so a chart is never silently a different market.
+ */
 async function load(asset:Asset,tf:TF):Promise<CandleSet>{
+ let why:string;
+ try{
+  const e=await getExnessBars(BASE_FOR_ASSET[asset],tf);
+  return {asset,tf,bars:e.bars,source:`Exness ${e.instrument} (bid candles)`,fetchedAt:e.fetchedAt,note:EXNESS_NOTE,volume:'none'};
+ }catch(err){why=reasonOf(err);}
+ const r=await loadPublic(asset,tf);
+ return {...r,source:`${r.source}, FALLBACK: Exness unavailable (${why})`,note:`Not Exness data: Exness is unavailable (${why}). ${r.note}`};
+}
+async function loadPublic(asset:Asset,tf:TF):Promise<CandleSet>{
  const ins=INSTRUMENT[asset],limit=tf==='M1'?1000:500,errors:string[]=[];
  try{
   const bars=parseBinance(await json(`https://data-api.binance.vision/api/v3/klines?symbol=${ins.binance}&interval=${BINANCE[tf]}&limit=${limit}`));

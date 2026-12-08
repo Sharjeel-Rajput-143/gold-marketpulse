@@ -150,7 +150,7 @@ function PriceTag({live,fallback,failed}:{live?:LivePrice;fallback?:Quote;failed
  useEffect(()=>{if(price!==null&&prev.current!==null&&price!==prev.current)setDir(price>prev.current?'up':'down');prev.current=price;},[price]);
  return <>
   <h2><span key={price??'none'} className={'px '+dir}>{price!==null?money(price):failed?'Unavailable':<span className="skeleton skel-price"/>}</span>{change!=null&&<span className={'chg '+(change>=0?'up':'down')}>{change>0?'+':''}{change}% 24h</span>}</h2>
-  <small className={live?'live':''} title={live?.note}>{live?<><span className="livedot"/>LIVE · {live.source} · updated <LiveAge at={live.providerAt??live.at}/></>:failed?'Live price temporarily unavailable':'Waiting for live price…'}</small>
+  <small className={live?'live':''} title={live?.note}>{live?<><span className="livedot"/>LIVE · {live.source}{live.ask!==undefined&&live.spread!==undefined&&<> · ask {money(live.ask)} · spread {+live.spread.toFixed(3)}</>} · updated <LiveAge at={live.providerAt??live.at}/>{live.fallbackFrom&&<> · ⚠ not Exness</>}{live.stale&&<> · ⏸ no new quote (market closed?)</>}</>:failed?'Live price temporarily unavailable':'Waiting for live price…'}</small>
  </>;
 }
 function Skeleton({lines=3}:{lines?:number}){return <div className="skel-wrap" aria-busy="true" aria-label="Loading">{Array.from({length:lines},(_,i)=><div key={i} className="skeleton" style={{width:`${92-i*14}%`}}/>)}</div>;}
@@ -196,7 +196,7 @@ function CandleChart({signal,live}:{signal:TechSignal;live?:LivePrice}){
  if(!rows.length)return <p className="muted">Candlestick data loading…</p>;
  const tick=live?Date.parse(live.providerAt??live.at):NaN;
  const running=!!last&&clock<last.t+duration[signal.tf]&&clock>=last.t;
- const compatible=!!live&&((signal.asset==='BTC'&&signal.provider.includes('Kraken')&&live.source.includes('Kraken'))||(signal.asset==='BTC'&&signal.provider.includes('adjusted to Kraken')&&live.source.includes('Kraken'))||(signal.asset==='GOLD'&&signal.provider.includes('adjusted to gold')&&live.source.includes('XAU/USD'))||(signal.provider==='Binance'&&live.source.includes('Binance')));
+ const compatible=!!live&&((signal.provider.startsWith('Exness')&&live.source.startsWith('Exness'))||(signal.provider.includes('adjusted to Exness')&&live.source.startsWith('Exness'))||(signal.asset==='BTC'&&signal.provider.includes('Kraken')&&live.source.includes('Kraken'))||(signal.asset==='BTC'&&signal.provider.includes('adjusted to Kraken')&&live.source.includes('Kraken'))||(signal.asset==='GOLD'&&signal.provider.includes('adjusted to gold')&&live.source.includes('XAU/USD'))||(signal.provider==='Binance'&&live.source.includes('Binance')));
  if(last&&live&&compatible&&running&&tick>=last.t&&tick<last.t+duration[signal.tf]&&tick>=Date.parse(signal.at)&&clock-tick<90000&&Number.isFinite(live.price)){rows[rows.length-1]={...last,c:live.price,h:Math.max(last.h,live.price),l:Math.min(last.l,live.price)};}
  const high=Math.max(...rows.map(c=>c.h)),low=Math.min(...rows.map(c=>c.l)),span=high-low||Math.max(high*.001,1),pad=span*.08;
  const y=(v:number)=>10+(high+pad-v)/(span+2*pad)*120;
@@ -390,7 +390,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
     <div className="techhead"><strong>Technical trend · {TF_LABEL[tf]}</strong>
      {cur&&isOk(cur)?<div className={'signal '+cls(cur.direction)}>{cur.direction} <span>{cur.score>0?'+':''}{cur.score}/3 · RSI {cur.rsi?.toFixed(0)??'–'}</span></div>:<div className="signal">{cur?'UNAVAILABLE':'LOADING'}</div>}
     </div></section><section className="market-mini"><small>NEWS SENTIMENT</small><div className={'signal '+cls(s?.direction)}>{s?.direction??'WAITING'} <span>{s?.strength??0}/100</span></div></section></div>
-    {cur&&isOk(cur)&&<><div className="market-chart-panel"><CandleChart key={cur.asset+cur.tf} signal={cur} live={live?.prices[asset]}/></div><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
+    {cur&&isOk(cur)&&<><div className="market-chart-panel"><CandleChart key={cur.asset+cur.tf} signal={cur} live={live?.prices[asset]}/></div><p className="plain">{explainTech(cur)}</p><details><summary>Technical reasoning ({cur.provider}{asset==='GOLD'&&!cur.provider.startsWith('Exness')?' · PAXG gold proxy':''})</summary>{cur.notes.map((n,i)=><p key={i+n}>{n}</p>)}</details></>}
 
     <div className="matrix" aria-label="All timeframes">{TIMEFRAMES.map(t=>{const i=techFor(asset,t);const ok=i&&isOk(i);return <button key={t} className={'chip '+(ok?cls(i.direction):'')+(tf===t?' active':'')} onClick={()=>setTf(t)}><small>{TF_LABEL[t]}</small>{ok?i.direction:'—'}</button>;})}</div>
     {all.length>0&&<><ConfluenceBar bull={bull} bear={bear} total={all.length}/><p title="Confluence = how many timeframes agree. More agreement means a clearer picture.">Timeframes agreeing: {bull} bullish · {bear} bearish · {all.length-bull-bear} neutral of {all.length}</p></>}
@@ -419,7 +419,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   {tab==='calendar'&&<CalendarTable events={data?.events??[]}/>}
 
 
-  <footer>Experimental rule-based signals (EMA/RSI/MACD and headline phrases), not calibrated predictions. Prices are public reference data for BTC/USD and XAU/USD, not the Exness feed, so your Exness chart can differ by spread. Technical signals are computed on Binance BTC/USDT and PAXG (gold token) candles, which can sit about 1% from Exness levels: use them for direction, not entry prices. Not investment advice.</footer>
+  <footer>Experimental rule-based signals (EMA/RSI/MACD and headline phrases), not calibrated predictions. Prices and technical signals use Exness bid prices for BTCUSD and XAUUSD whenever the Exness connection is available, so charts match the Exness Terminal. If a card says FALLBACK or “not Exness”, it is a public source (Kraken, gold spot, Binance or the PAXG gold token) that can sit away from Exness levels: use it for direction, not entry prices. Exness volume is a tick count, so volume-based strategies are unavailable on Exness data. Not investment advice.</footer>
  </main>
  <nav className="mobile-tabs" aria-label="Mobile navigation">
  {([['overview','Home','M3 10l9-7 9 7v11h-6v-7H9v7H3z'],['markets','Markets','M3 20h18M5 15l5-5 4 3 6-8M16 5h4v4'],['news','News','M4 4h16v16H4zM8 8h8M8 12h8M8 16h5'],['calendar','Calendar','M4 6h16v15H4zM8 3v6M16 3v6M4 11h16']] as const).map(([id,label,path])=><a key={id} href={'#'+id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setMobileMore(false);setTab(id);}}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg><span>{label}</span></a>)}
