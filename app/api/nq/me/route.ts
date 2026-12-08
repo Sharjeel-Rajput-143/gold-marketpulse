@@ -1,5 +1,5 @@
 import {reasonOf} from '../../../../lib/exness/market';
-import {clearCookie,sessionConfig} from '../../../../lib/nq-session';
+import {clearCookie,renewedCookie,sessionConfig} from '../../../../lib/nq-session';
 import {visitorClose,visitorState} from '../../../../lib/nq-visitor';
 import {clientKey,fail,jsonBody,noStore,rateLimit} from '../../../../lib/security/guard';
 export const runtime='nodejs';
@@ -12,7 +12,7 @@ const notConnected=(req:Request)=>Response.json({connected:false,error:'Not conn
 export async function GET(req:Request){
  const l=limited(req);if(l)return l;
  const cfg=sessionConfig(req);if(!cfg)return notConnected(req);
- try{return Response.json(await visitorState(cfg),{headers:noStore});}
+ try{const body=await visitorState(cfg),renew=renewedCookie(req);return Response.json(body,{headers:renew?{...noStore,'Set-Cookie':renew}:noStore});}
  catch(e){return Response.json({connected:true,error:'Could not read your Exness account',reason:reasonOf(e)},{status:502,headers:noStore});}
 }
 export async function POST(req:Request){

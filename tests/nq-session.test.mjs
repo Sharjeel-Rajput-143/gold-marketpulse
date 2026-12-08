@@ -12,7 +12,7 @@ const req=(cookie)=>new Request('https://portal.test/api/nq/me',{headers:cookie?
 
 test('session: sealed credentials round-trip, and the sealed text contains no secret',()=>{
  const c=creds(),t=S.seal(c,1000,ENV);
- assert.deepEqual(S.unseal(t,2000,ENV),c);
+ assert.deepEqual(S.unseal(t,2000,ENV),{...c,iat:1000});
  for(const part of [c.apiKey,c.secret.slice(30,60),c.accountId])assert.ok(!Buffer.from(t,'base64url').toString('latin1').includes(part),'plaintext leaked');
 });
 test('session: tampered, truncated, wrong-key and expired cookies are all rejected',()=>{
@@ -20,15 +20,15 @@ test('session: tampered, truncated, wrong-key and expired cookies are all reject
  raw[raw.length-1]^=1;assert.equal(S.unseal(raw.toString('base64url'),2000,ENV),null);
  assert.equal(S.unseal(t.slice(0,20),2000,ENV),null);assert.equal(S.unseal('',2000,ENV),null);
  assert.equal(S.unseal(t,2000,{NQ_SESSION_SECRET:'y'.repeat(40)}),null);
- assert.equal(S.unseal(t,1000+8*3600_000+1,ENV),null);
- assert.ok(S.unseal(t,1000+8*3600_000-1,ENV));
+ assert.equal(S.unseal(t,1000+2*3600_000+1,ENV),null);
+ assert.ok(S.unseal(t,1000+2*3600_000-1,ENV));
 });
 test('session: with no secret configured a per-process random key is used and the cookie still works',()=>{
- const c=creds(),t=S.seal(c);assert.deepEqual(S.unseal(t),c);
+ const c=creds(),t=S.seal(c),u=S.unseal(t);assert.deepEqual({apiKey:u.apiKey,secret:u.secret,accountId:u.accountId},c);
 });
-test('session cookie attributes: httpOnly, SameSite=Strict, no Max-Age (browser session), Secure over https',()=>{
+test('session cookie attributes: httpOnly, SameSite=Strict, 2 h Max-Age, Secure over https',()=>{
  const c=S.sessionCookie(req(),'abc');
- assert.match(c,/HttpOnly/);assert.match(c,/SameSite=Strict/);assert.match(c,/Path=\/api\/nq/);assert.match(c,/Secure/);assert.doesNotMatch(c,/Max-Age|Expires/);
+ assert.match(c,/HttpOnly/);assert.match(c,/SameSite=Strict/);assert.match(c,/Path=\/api\/nq/);assert.match(c,/Secure/);assert.match(c,/Max-Age=7200/);
  assert.doesNotMatch(S.sessionCookie(new Request('http://localhost:3001/x'),'abc'),/Secure/);
  assert.match(S.clearCookie(req()),/Max-Age=0/);
 });
@@ -64,4 +64,22 @@ test('owner routes stay behind the admin token',()=>{
  for(const f of ['app/api/nq/state/route.ts','app/api/nq/control/route.ts','app/api/exness/status/route.ts'])assert.match(readFileSync(f,'utf8'),/requireAdmin\(req\)/,f);
  const ext=readFileSync('app/api/nq/external-signals/route.ts','utf8');
  assert.match(ext,/requireAdmin/);assert.match(ext,/PUBLIC_PROVIDERS=PROVIDERS\.filter\(p=>p!==twelveDataProvider\)/);
+});
+
+test('a login survives a refresh: the cookie is renewed while active, never past 12 h, and expires after 2 h idle',()=>{
+ const c=creds(),t0=1_000_000,first=S.seal(c,t0,ENV),req1=new Request('https://p.test/api/nq/me',{headers:{cookie:`${S.SESSION_COOKIE}=${first}`}});
+ const later=t0+90*60_000,renewed=S.renewedCookie(req1,ENV,later);
+ assert.ok(renewed&&/Max-Age=7200/.test(renewed));
+ const tok=renewed.split(';')[0].split('=')[1];
+ assert.ok(S.unseal(tok,later+100*60_000,ENV),'still valid 100 min after the renewal (190 min after login)');
+ assert.equal(S.unseal(tok,later+2*3600_000+1,ENV),null,'2 h idle after the renewal ends it');
+ // renewals never extend the original 12 h limit
+ let t=t0,token=first;for(let i=0;i<9;i++){t+=90*60_000;const r=S.renewedCookie(new Request('https://p.test/x',{headers:{cookie:`${S.SESSION_COOKIE}=${token}`}}),ENV,t);if(!r)break;token=r.split(';')[0].split('=')[1];}
+ assert.equal(S.unseal(token,t0+12*3600_000+1,ENV),null);
+ assert.equal(S.renewedCookie(new Request('https://p.test/x'),ENV,t0),null);
+});
+test('without NQ_SESSION_SECRET the key comes from ADMIN_TOKEN, so a restart or another instance still reads the cookie',()=>{
+ const env={ADMIN_TOKEN:'a'.repeat(40)},c=creds(),t=S.seal(c,5000,env);
+ assert.deepEqual(S.unseal(t,6000,{ADMIN_TOKEN:'a'.repeat(40)}),{...c,iat:5000});
+ assert.equal(S.unseal(t,6000,{ADMIN_TOKEN:'b'.repeat(40)}),null);
 });

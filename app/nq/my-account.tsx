@@ -41,7 +41,7 @@ export default function MyAccount(){
    setApiKey('');setSecret('');setAccountId('');await load();
   }catch{setMsg('Connection failed.');}finally{setBusy(false);}
  }
- async function disconnect(){await fetch('/api/nq/session',{method:'DELETE'}).catch(()=>{});setState('out');setDesk(null);setMsg('Disconnected. Your key is no longer held by this browser session.');}
+ async function disconnect(){await fetch('/api/nq/session',{method:'DELETE'}).catch(()=>{});setState('out');setDesk(null);setMsg('Disconnected. Your key is no longer held by this browser.');}
  async function close(id?:string){
   if(!window.confirm(id?`Close USTEC position ${id} now?`:'Close ALL open USTEC positions on your account now?'))return;
   setBusy(true);setMsg('');
@@ -54,7 +54,7 @@ export default function MyAccount(){
 
  if(state==='checking')return <article style={box}><h2>Your Exness account</h2><p>Checking…</p></article>;
  if(state==='out')return <article style={box}><h2>Connect your Exness account</h2>
-  <p>Use your own Exness Trading API key. It is checked with a read-only request, then kept only for this browser session in an encrypted cookie that page scripts cannot read. It is not saved on the server. Disconnect (or close the browser) to end it.</p>
+  <p>Use your own Exness Trading API key. It is checked with a read-only request, then kept for 2 hours (renewing while you stay active) in an encrypted cookie that page scripts cannot read, so a page refresh does not log you out. It is not saved on the server. Press Disconnect to end it sooner.</p>
   <form onSubmit={e=>void connect(e)} style={{display:'grid',gap:8,maxWidth:520}}>
    <input value={accountId} onChange={e=>setAccountId(e.target.value)} placeholder="Account number" inputMode="numeric" autoComplete="off" aria-label="Exness account number"/>
    <input value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder="API key" autoComplete="off" spellCheck={false} aria-label="Exness API key"/>
