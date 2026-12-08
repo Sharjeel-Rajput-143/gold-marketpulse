@@ -350,7 +350,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
   <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Admin-controlled trading desk</div></aside>
- <main id="overview" className={tab==='news'?'news-view':tab==='markets'?'markets-view':undefined}>
+ <main id="overview" className={tab==='news'?'news-view':tab==='markets'?'markets-view':tab==='nq'?'nq-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Gold · Bitcoin · NASDAQ · Silver · Pakistan time (PKT)</p></div>
    </header>
   
