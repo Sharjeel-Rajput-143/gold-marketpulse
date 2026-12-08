@@ -376,7 +376,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
 
   {tab==='markets'&&<>
   <section className="market-switch" aria-label="Choose market">{(['GOLD','BTC'] as const).map(asset=><button key={asset} aria-pressed={marketAsset===asset} className={marketAsset===asset?'selected':''} onClick={()=>setMarketAsset(asset)}><span className="market-symbol" aria-hidden="true">{asset==='GOLD'?'🥇':'₿'}</span><span><strong>{asset==='GOLD'?'Gold':'Bitcoin'}</strong><small>{asset==='GOLD'?'XAU/USD':'BTC/USD'}</small></span><span className="market-check" aria-hidden="true">{marketAsset===asset?'✓':''}</span></button>)}</section>
-  <div className="market-heading"><h2>{marketAsset==='GOLD'?'Gold market':'Bitcoin market'}</h2><p>Live reference price, technical trend and news sentiment for the selected asset.</p></div>
+  <div className="market-heading"><a href="/silver" className="market-symbol" aria-label="Open Silver market">🥈 Silver · XAG/USD</a><h2>{marketAsset==='GOLD'?'Gold market':'Bitcoin market'}</h2><p>Live reference price, technical trend and news sentiment for the selected asset.</p></div>
   <div className="tfbar" role="tablist" aria-label="Timeframe"><small>TIMEFRAME</small>{TIMEFRAMES.map(t=><button key={t} role="tab" aria-selected={tf===t} className={tf===t?'active':''} onClick={()=>setTf(t)}>{TF_LABEL[t]}</button>)}</div>
 
   <section className="market-detail" id="signals">{[marketAsset].map(asset=>{
