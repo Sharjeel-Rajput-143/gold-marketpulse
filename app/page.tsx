@@ -1,5 +1,6 @@
 'use client';
 import NqDesk from './nq/desk';
+import GoldAnalysisPanel from './gold/analysis-panel';
 import MarketCards from './market-cards';
 import MarketReference from './market-reference';
 import PolymarketIntelligence from './polymarket-intelligence';
@@ -96,8 +97,8 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  <p className="muted">Only upcoming events with a published release time are shown. Related pairs indicate exposure, not direction.</p><a href="#calendar">View full economic calendar →</a>
  </article>;
 }
-type Tab='overview'|'markets'|'news'|'calendar'|'settings'|'nq';
-const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['nq','NQ Trading Desk','NQ Trading Desk'],['settings','Settings','Settings']];
+type Tab='overview'|'markets'|'news'|'calendar'|'settings'|'nq'|'gold';
+const TABS:[Tab,string,string][]=[['overview','Overview','Market overview'],['markets','Markets & signals','Markets & signals'],['news','News','News intelligence'],['calendar','Calendar','Economic calendar'],['nq','NQ Trading Desk','NQ Trading Desk'],['gold','Gold Trading Desk','Gold Trading Desk'],['settings','Settings','Settings']];
 const EVENT_LIMIT=8;
 /** One shared 1-second timer drives every countdown in the table, so only this component re-renders each second. */
 function CalendarTable({events,compact=false,onMore}:{events:Event[];compact?:boolean;onMore?:()=>void}){
@@ -352,7 +353,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
   <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Admin-controlled trading desk</div></aside>
- <main id="overview" className={tab==='news'?'news-view':tab==='markets'?'markets-view':tab==='nq'?'nq-view':undefined}>
+ <main id="overview" className={tab==='news'?'news-view':tab==='markets'?'markets-view':(tab==='nq'||tab==='gold')?'nq-view':undefined}>
   <header><div><small>MARKET INTELLIGENCE / LIVE MONITOR</small><h1>{TABS.find(t=>t[0]===tab)![2]}</h1><p>Gold · Bitcoin · NASDAQ · Silver · Pakistan time (PKT)</p></div>
    </header>
   
@@ -360,6 +361,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
 
 
 {tab==='nq'&&<NqDesk/>}
+{tab==='gold'&&<><article className="compact-market"><h2>Gold · XAU/USD</h2><p>Live reference quote · source shown below</p><PriceTag live={live?.prices.GOLD} fallback={undefined} failed={!!live?.errors.GOLD}/></article><GoldAnalysisPanel/><MarketCards asset="GOLD"/></>}
 {tab==='settings'&&<article className="settings-panel"><h2>Preferences</h2><p>Manage your Blue Shark experience.</p><div className="settings-row"><div><strong>Appearance</strong><p>Switch between light and dark themes.</p></div><ThemeToggle/></div><div className="settings-row"><div><strong>Sound</strong><p>Play a sound when a new alert arrives.</p></div><button onClick={toggleSound} title="Beep when a new alert arrives">{sound?'🔊 Sound: on':'🔇 Sound: off'}</button></div><div className="settings-row"><div><strong>Desktop notifications</strong><p>Receive browser notifications when supported.</p></div><button onClick={enableNotifications} disabled={notif==='denied'||notif==='unsupported'} title={notif==='denied'?'Blocked: allow notifications for this site in your browser settings':'Pop-up alerts when this tab is in the background'}>{notif==='granted'?'🔔 Desktop alerts: on':notif==='denied'?'🚫 Desktop alerts blocked':notif==='unsupported'?'Alerts unsupported':'🔔 Enable desktop alerts'}</button></div></article>}
   {tab==='overview'&&<>
   <div className="overview-intro"><h2>Market snapshot</h2><p>Gold and Bitcoin at a glance · automatically updated</p></div>
@@ -432,8 +434,8 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
  </main>
  <nav className="mobile-tabs" aria-label="Mobile navigation">
  {([['overview','Home','M3 10l9-7 9 7v11h-6v-7H9v7H3z'],['markets','Markets','M3 20h18M5 15l5-5 4 3 6-8M16 5h4v4'],['news','News','M4 4h16v16H4zM8 8h8M8 12h8M8 16h5'],['calendar','Calendar','M4 6h16v15H4zM8 3v6M16 3v6M4 11h16']] as const).map(([id,label,path])=><a key={id} href={'#'+id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setMobileMore(false);setTab(id);}}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg><span>{label}</span></a>)}
- <button className={mobileMore||tab==='settings'||tab==='nq'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span></button>
+ <button className={mobileMore||tab==='settings'||tab==='nq'||tab==='gold'?'active':''} aria-expanded={mobileMore} aria-controls="mobile-more" onClick={()=>setMobileMore(v=>!v)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span></button>
  </nav>
- {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#settings" aria-current={tab==='settings'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('settings');}}>⚙️ Settings</a><a href="/nq">NQ Trading Desk</a><a href="#nq" aria-current={tab==='nq'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('nq');}}>NQ Trading Desk</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
+ {mobileMore&&<><button className="mobile-menu-backdrop" aria-label="Close more menu" onClick={()=>setMobileMore(false)}/><section className="mobile-more" id="mobile-more" aria-label="More navigation"><div className="mobile-more-heading"><strong>More</strong><button onClick={()=>setMobileMore(false)} aria-label="Close menu">✕</button></div><a href="#settings" aria-current={tab==='settings'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('settings');}}>⚙️ Settings</a><a href="#gold" aria-current={tab==='gold'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('gold');}}>Gold Trading Desk</a><a href="/nq">NQ Trading Desk</a><a href="#nq" aria-current={tab==='nq'?'page':undefined} onClick={e=>{e.preventDefault();setMobileMore(false);setTab('nq');}}>NQ Trading Desk</a><a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></section></>}
 </div>;
 }
