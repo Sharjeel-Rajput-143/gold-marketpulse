@@ -1,10 +1,12 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {positionPnl,totalPnl} from '../../lib/nq-pnl';
+import {PnlCell,PnlTotal,rowTint} from './pnl';
 
 type Pos={id:string;side:'BUY'|'SELL';lots:number;openPrice:number|null;at:string|null};
 type Desk={
  account:{id:string;balance:number;equity:number;usedMargin:number;otherInstrumentPositions:number};
- positions:Pos[];pendingOrders:number;signal:{direction:string;reason:string;fresh:boolean};
+ positions:Pos[];pendingOrders:number;signal:{direction:string;reason:string;fresh:boolean;bid?:number|null;ask?:number|null};
  settings:{gap:number|null;stopPoints:number|null;lots:number;maxSlots:number};
 };
 const num=(n:number|null|undefined,d=2)=>n===null||n===undefined?'—':n.toLocaleString(undefined,{maximumFractionDigits:d});
@@ -68,8 +70,9 @@ export default function MyAccount(){
   <h2>Your Exness account {desk?`· ${desk.account.id}`:''}</h2>
   {desk&&<>
    <p>Equity {num(desk.account.equity)} · balance {num(desk.account.balance)} · margin used {num(desk.account.usedMargin)} · EMA 9/20 signal <strong>{desk.signal.direction}</strong>{desk.signal.fresh?'':' (not fresh)'} — {desk.signal.reason}</p>
-   {desk.positions.length?<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr><th align="left">ID</th><th align="left">Side</th><th align="left">Lots</th><th align="left">Open price</th><th align="left">Opened</th><th/></tr></thead><tbody>
-    {desk.positions.map(p=><tr key={p.id}><td>{p.id}</td><td>{p.side}</td><td>{p.lots}</td><td>{num(p.openPrice)}</td><td>{when(p.at)}</td><td><button disabled={busy} onClick={()=>void close(p.id)}>Close</button></td></tr>)}
+   {desk.positions.length>0&&<PnlTotal total={totalPnl(desk.positions,desk.signal.bid,desk.signal.ask,desk.account)} unit="USC" live={desk.signal.bid!=null}/>}
+   {desk.positions.length?<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr><th align="left">ID</th><th align="left">Side</th><th align="left">Lots</th><th align="left">Open price</th><th align="left">Now</th><th align="left" title="Estimate from the live quote; BUY gains above its open price, SELL gains below it">P/L (est.)</th><th align="left">Opened</th><th/></tr></thead><tbody>
+    {desk.positions.map(p=>{const v=positionPnl(p,desk.signal.bid,desk.signal.ask);const now=p.side==='BUY'?desk.signal.bid:desk.signal.ask;return <tr key={p.id} style={rowTint(v)}><td>{p.id}</td><td>{p.side}</td><td>{p.lots}</td><td>{num(p.openPrice)}</td><td>{num(now)}</td><PnlCell v={v}/><td>{when(p.at)}</td><td><button disabled={busy} onClick={()=>void close(p.id)}>Close</button></td></tr>;})}
    </tbody></table>:<p>No open USTEC positions.</p>}
    {desk.pendingOrders>0&&<p>{desk.pendingOrders} pending USTEC order(s) on your account.</p>}
    <p>{desk.account.otherInstrumentPositions} position(s) on other instruments are never read, changed or closed here.</p>

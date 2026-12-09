@@ -4,6 +4,8 @@ import AnalysisPanel from './analysis-panel';
 import MarketReference from '../market-reference';
 import MarketCards from '../market-cards';
 import ExternalSignals from './external-signals';
+import {positionPnl,totalPnl} from '../../lib/nq-pnl';
+import {PnlCell,PnlTotal,rowTint} from './pnl';
 import MyAccount from './my-account';
 type Status={connection?:{ok:boolean};marketData?:Record<string,{available:boolean;symbol?:string;bid?:number;stale?:boolean}>};
 type Signal={direction:string;reason:string;ema9:number|null;ema20:number|null};
@@ -98,8 +100,9 @@ export default function NqDesk(){
    </article>
 
    <article style={box}><h2>Open USTEC positions · slots {desk.positions?.length??0}/{desk.settings?.maxSlots??7}</h2>
-    {desk.positions&&desk.positions.length>0?<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr><th align="left">ID</th><th align="left">Side</th><th align="left">Lots</th><th align="left">Open price</th><th align="left">Opened</th><th align="left">Managed</th></tr></thead><tbody>
-     {desk.positions.map(p=><tr key={p.id}><td>{p.id}</td><td>{p.side}</td><td>{p.lots}</td><td>{num(p.openPrice)}</td><td>{p.at?when(Date.parse(p.at)):'—'}</td><td>{p.managed?'Engine':'Not opened by engine'}</td></tr>)}
+    {desk.positions&&desk.positions.length>0&&<PnlTotal total={totalPnl(desk.positions,desk.signal?.bid,desk.signal?.ask,desk.account)} unit="USC" live={desk.signal?.bid!=null}/>}
+    {desk.positions&&desk.positions.length>0?<table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr><th align="left">ID</th><th align="left">Side</th><th align="left">Lots</th><th align="left">Open price</th><th align="left">Now</th><th align="left">P/L (est.)</th><th align="left">Opened</th><th align="left">Managed</th></tr></thead><tbody>
+     {desk.positions.map(p=>{const v=positionPnl(p,desk.signal?.bid,desk.signal?.ask);return <tr key={p.id} style={rowTint(v)}><td>{p.id}</td><td>{p.side}</td><td>{p.lots}</td><td>{num(p.openPrice)}</td><td>{num(p.side==='BUY'?desk.signal?.bid:desk.signal?.ask)}</td><PnlCell v={v}/><td>{p.at?when(Date.parse(p.at)):'—'}</td><td>{p.managed?'Engine':'Not opened by engine'}</td></tr>;})}
     </tbody></table>:<p>No open USTEC positions.</p>}
     {desk.simulated&&desk.simulated.n>0&&<p>Dry-run: {desk.simulated.n}/{desk.settings?.maxSlots??7} simulated {desk.simulated.side} slot(s) — nothing exists on the account.</p>}
     {desk.pendingOrders?<p>{desk.pendingOrders} pending USTEC order(s) — the engine will not trade until resolved.</p>:null}
