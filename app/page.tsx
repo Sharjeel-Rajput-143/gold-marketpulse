@@ -6,6 +6,7 @@ import MarketReference from './market-reference';
 import PolymarketIntelligence from './polymarket-intelligence';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {topNews} from '../lib/analysis';
+import {eventBrief,newsBrief,type Brief,type LiveMap} from '../lib/brief';
 import {DIR_LABEL,KIND_OPTIONS,describeAlert,eventTitle,newsOutlookTitle,outlookTitle,type AlertDir} from '../lib/alertinfo';
 import {EVENT_WHY,explainTech,glance,nextImportant} from '../lib/summary';
 import ThemeToggle from './theme-toggle';
@@ -34,9 +35,12 @@ function Countdown({last,every}:{last:number;every:number}){
  useEffect(()=>{const i=setInterval(()=>setT(Date.now()),1000);return()=>clearInterval(i);},[]);
  return <>{last?`next refresh in ${Math.max(0,Math.ceil((last+every-t)/1000))}s`:'connecting…'}</>;
 }
-function Headlines({items,now,empty}:{items:News[];now:number;empty:string}){
+function BriefBox({brief}:{brief:Brief}){
+ return <details className="brief"><summary>📊 {brief.title}</summary><dl>{brief.rows.map(r=><div key={r.label}><dt>{r.label}</dt><dd>{r.text}</dd></div>)}</dl></details>;
+}
+function Headlines({items,now,empty,techs,liveMap}:{items:News[];now:number;empty:string;techs:TechSignal[];liveMap:LiveMap}){
  if(!items.length)return empty==='Loading…'?<Skeleton lines={3}/>:<p>{empty}</p>;
- return <>{items.map(n=><div className="item" key={n.id}><small>{now-Date.parse(n.publishedAt)<3600000&&<span className="newdot" title="Published in the last hour"/>}{n.asset==='BOTH'?'BTC · GOLD':n.asset} · {n.source} · {ago(n.publishedAt,now)} · <span className={'imp '+n.impact}>{n.impact}</span></small><a href={n.url} target="_blank" rel="noreferrer">{n.title} ↗</a></div>)}</>;
+ return <>{items.map(n=><div className="item" key={n.id}><small>{now-Date.parse(n.publishedAt)<3600000&&<span className="newdot" title="Published in the last hour"/>}{n.asset==='BOTH'?'BTC · GOLD':n.asset} · {n.source} · {ago(n.publishedAt,now)} · <span className={'imp '+n.impact}>{n.impact}</span></small><a href={n.url} target="_blank" rel="noreferrer">{n.title} ↗</a><BriefBox brief={newsBrief(n,techs,liveMap)}/></div>)}</>;
 }
 function EventCountdown({e,t}:{e:Event;t:number}){
  if(e.status==='postponed'||e.status==='cancelled')return <span className="down">{e.status.toUpperCase()}</span>;
@@ -60,7 +64,7 @@ function shortMacroName(e:Event){
  if(/retail sales/i.test(title))return 'Retail Sales';
  return title;
 }
-function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
+function UpcomingMacroNews({events,loading,techs,liveMap}:{events:Event[];loading:boolean;techs:TechSignal[];liveMap:LiveMap}){
  const [t,setT]=useState(Date.now());
  useEffect(()=>{const timer=setInterval(()=>setT(Date.now()),1000);return()=>clearInterval(timer);},[]);
  const [ff,setFF]=useState<Event[]>([]),[ffError,setFFError]=useState(false);
@@ -91,6 +95,7 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,borderTop:'1px solid rgba(128,128,128,.25)',paddingTop:10}}><div><small>Previous</small><div><strong>{na(e.previous)}</strong></div></div><div><small>Forecast</small><div><strong>{na(e.forecast)}</strong></div></div></div>
  <div className="badges">{(pairs[e.currency]??[]).map(pair=><span className="badge" key={pair}>{pair==='XAU/USD'?'🥇 ':pair==='BTC/USD'?'₿ ':''}{pair}</span>)}</div>
  <small>{e.sourceIds.includes('forexfactory')?'Forex Factory':'Calendar'}{e.stale?' · STALE':''}</small>
+ <BriefBox brief={eventBrief(e,techs,liveMap,t)}/>
  </section>)}
  </div>
  {!yearRows.length&&<p role="status">{loading?'Loading scheduled events…':'No upcoming timed releases match these filters.'}</p>}
@@ -341,15 +346,17 @@ export default function Dashboard(){
  const sources=useMemo(()=>[...new Set(data?.news.map(n=>n.source)??[])].sort(),[data]);
  const filtered=useMemo(()=>{const q=query.trim().toLowerCase();return data?.news.filter(n=>(filter==='ALL'||n.asset===filter||n.asset==='BOTH')&&(source==='ALL'||n.source===source)&&(!important||n.impact!=='LOW')&&(!q||n.title.toLowerCase().includes(q)))??[];},[data,filter,source,query,important]);
  const news=filtered.slice(0,limit);
+ const liveMap=useMemo<LiveMap>(()=>({GOLD:live?.prices.GOLD?.price,BTC:live?.prices.BTC?.price}),[live]);
+ const techList=useMemo(()=>(tech?.items??[]).filter(isOk),[tech]);
  const techFor=(asset:Asset,t:Timeframe)=>tech?.items.find(i=>i.asset===asset&&i.tf===t);
 
 const topArticle=(n:number)=><article className="topcard"><div className="sectionhead"><h2>🔥 Top news</h2><small>RANKED BY RECENCY + MARKET IMPACT</small></div>
-    <Headlines items={top.slice(0,n)} now={now} empty={data?'No standout headlines in the last 24h.':'Loading…'}/></article>;
+    <Headlines items={top.slice(0,n)} now={now} empty={data?'No standout headlines in the last 24h.':'Loading…'} techs={techList} liveMap={liveMap}/></article>;
  // "Latest" excludes whatever is already shown under "Top news", so no headline is listed twice.
  const topLatest=(n:number)=>{const shown=new Set(top.slice(0,n).map(x=>x.id)),fresh=(data?.news??[]).filter(x=>!shown.has(x.id)).slice(0,n);
   return <section className="two topnews" id="topnews">{topArticle(n)}
    <article><div className="sectionhead"><h2>🕒 Latest news</h2><small className="live"><span className="livedot"/>LIVE · <Countdown last={lastRefresh} every={NEWS_MS}/></small></div>
-    <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
+    <Headlines items={fresh} now={now} empty={data?'No news yet.':'Loading…'} techs={techList} liveMap={liveMap}/><div className="more"><button onClick={()=>setTab('news')}>View all news →</button></div></article></section>;};
  return <div className="shell"><aside><div className="brand shark-brand"><img src="/brand-icon/64" alt="" width={44} height={44}/><div>Blue Shark<span>MARKET PULSE</span></div></div>
   <nav>{TABS.map(([id,label])=><a key={id} href={'#'+id} className={tab===id?'active':''} onClick={e=>{e.preventDefault();setTab(id);}}>{label}</a>)}<a href="/strategies">Strategies</a><a href="/orderflow">Order flow</a><a href="/scripts">Chart scripts</a><a href="/admin">Operations ↗</a></nav>
   <div className="sidefoot">PUBLIC DATA / EXPERIMENTAL<br/>Admin-controlled trading desk</div></aside>
@@ -422,7 +429,7 @@ const topArticle=(n:number)=><article className="topcard"><div className="sectio
   </>}
 
   {tab==='news'&&<>
-   <UpcomingMacroNews events={data?.events??[]} loading={!data}/>
+   <UpcomingMacroNews events={data?.events??[]} loading={!data} techs={techList} liveMap={liveMap}/>
    {topArticle(5)}
    <PolymarketIntelligence events={data?.events??[]}/>
   </>}

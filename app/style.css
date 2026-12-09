@@ -554,3 +554,9 @@ button.primary:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.markets-view .market-switch button,.silver-market-card{flex-direction:column;justify-content:center;text-align:center;gap:3px;min-height:64px;padding:5px}.markets-view .market-check{display:none}.market-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.market-summary-grid>.market-mini:first-child{grid-column:1/-1}.markets-view .tfbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.markets-view .tfbar small{grid-column:1/-1}.markets-view .tfbar button{padding:5px 2px;font-size:11px;min-height:44px}.markets-view .market-chart-panel{padding:4px}.markets-view .market-detail article.compact-market{padding:8px}}
 
 .shell>main.nq-view{max-width:none;width:100%;min-width:0;margin:0;align-self:start}.nq-view article{min-width:0;overflow-x:auto}.nq-view .market-chart-panel svg{display:block;width:100%;height:auto;max-height:540px}.nq-view .market-summary-grid{margin-bottom:12px}.nq-view .compact-market{margin-bottom:12px}.nq-view .market-mini p{font-size:13px}
+
+.brief{margin-top:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel-alt)}
+.brief summary{cursor:pointer;padding:7px 10px;font-size:13px;font-weight:600}
+.brief dl{margin:0;padding:2px 10px 10px;display:grid;gap:8px}
+.brief dt{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.brief dd{margin:2px 0 0;font-size:13.5px;line-height:1.5}
