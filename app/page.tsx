@@ -65,11 +65,13 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  const [ff,setFF]=useState<Event[]>([]),[ffError,setFFError]=useState(false);
  useEffect(()=>{let active=true;async function load(){try{const r=await fetch('/api/forexfactory');if(!r.ok)throw new Error('Calendar unavailable');const j=await r.json();if(!Array.isArray(j.events))throw new Error('Invalid calendar');if(active){setFF(j.events);setFFError(false);}}catch{if(active)setFFError(true);}}void load();const timer=setInterval(()=>void load(),900000);return()=>{active=false;clearInterval(timer);};},[]);
  const [currency,setCurrency]=useState('ALL'),[impactFilter,setImpactFilter]=useState('HIGH');
- const pairs:Record<string,string[]>={USD:['EUR/USD','GBP/USD','USD/JPY','USD/CAD','XAU/USD','BTC/USD'],EUR:['EUR/USD','EUR/GBP','EUR/JPY'],GBP:['GBP/USD','EUR/GBP','GBP/JPY'],JPY:['USD/JPY','EUR/JPY','GBP/JPY'],CAD:['USD/CAD','CAD/JPY'],AUD:['AUD/USD','AUD/JPY','AUD/NZD'],NZD:['NZD/USD','AUD/NZD'],CHF:['USD/CHF','EUR/CHF'],CNY:['USD/CNH']};
+ const forexPairs=['EUR/USD','GBP/USD','USD/JPY','USD/CAD','AUD/USD','NZD/USD','USD/CHF','EUR/GBP','EUR/JPY','EUR/CAD','EUR/AUD','EUR/NZD','EUR/CHF','GBP/JPY','GBP/CAD','GBP/AUD','GBP/NZD','GBP/CHF','AUD/JPY','AUD/CAD','AUD/NZD','AUD/CHF','NZD/JPY','NZD/CAD','NZD/CHF','CAD/JPY','CAD/CHF','CHF/JPY','USD/CNH'];
+ const pairs:Record<string,string[]>=Object.fromEntries(['USD','EUR','GBP','JPY','CAD','AUD','NZD','CHF','CNY'].map(c=>[c,[...forexPairs.filter(p=>p.split('/').includes(c==='CNY'?'CNH':c)),...(c==='USD'?['XAU/USD','BTC/USD']:[])]]));
+ const [pairFilter,setPairFilter]=useState('ALL');
  const currencies:Record<string,string>={USD:'🇺🇸 $',EUR:'🇪🇺 €',GBP:'🇬🇧 £',JPY:'🇯🇵 ¥',CAD:'🇨🇦 C$',AUD:'🇦🇺 A$',NZD:'🇳🇿 NZ$',CHF:'🇨🇭 Fr',CNY:'🇨🇳 ¥'};
  const scheduled=(e:Event)=>e.status==='upcoming'&&e.timePrecision==='datetime'&&Number.isFinite(Date.parse(e.time))&&Date.parse(e.time)>t;
  const combined=[...ff.filter(scheduled),...events.filter(scheduled).filter(e=>!ff.some(f=>scheduled(f)&&f.currency===e.currency&&shortMacroName(f)===shortMacroName(e)&&Math.abs(Date.parse(f.time)-Date.parse(e.time))<60000))];
- const visible=combined.filter(e=>(currency==='ALL'||e.currency===currency)&&(impactFilter==='ALL'||e.impact===impactFilter)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+ const visible=combined.filter(e=>(currency==='ALL'||e.currency===currency)&&(impactFilter==='ALL'||e.impact===impactFilter)&&(pairFilter==='ALL'||(pairs[e.currency]??[]).includes(pairFilter))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
  const currentYear=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(t));
  const yearOf=(e:Event)=>Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Karachi',year:'numeric'}).format(Date.parse(e.time)));
  const yearRows=visible.filter(e=>yearOf(e)===currentYear);
@@ -77,7 +79,7 @@ function UpcomingMacroNews({events,loading}:{events:Event[];loading:boolean}){
  return <article className="topcard" id="upcoming-macro-news">
  <div className="sectionhead"><div><h2>🌐 Upcoming economic events</h2><p>Forex Factory + existing calendar · PKT · live countdowns</p></div><span className="badge">{yearRows.length} scheduled</span></div>
  <div className="currency-picker">{['ALL',...Object.keys(currencies)].map(c=><button key={c} aria-pressed={currency===c} onClick={()=>setCurrency(c)} style={{border:currency===c?'2px solid #b58b38':'1px solid rgba(128,128,128,.4)',borderRadius:8,padding:'8px 12px',fontWeight:currency===c?700:400}}>{c==='ALL'?'🌐 All':currencies[c]+' '+c}</button>)}</div>
- <div className="filters"><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>Earliest first · Pakistan time</small></div>
+ <div className="filters"><select aria-label="Currency pair" value={pairFilter} onChange={e=>setPairFilter(e.target.value)}><option value="ALL">All currency pairs</option>{[...forexPairs,'XAU/USD','BTC/USD'].map(p=><option key={p} value={p}>{p}</option>)}</select><select aria-label="Impact" value={impactFilter} onChange={e=>setImpactFilter(e.target.value)}><option value="HIGH">🔴 High impact</option><option value="ALL">All available impacts</option></select><small>Earliest first · Pakistan time</small></div>
  {ffError&&<p role="status">Forex Factory unavailable; showing available calendar data.</p>}
  <div className="macro-grid">
  {yearRows.map(e=><section className="macro-card" key={e.id} style={{border:e.id===next?.id?'2px solid #b58b38':'1px solid rgba(128,128,128,.35)',borderRadius:12,padding:16,minWidth:0,display:'flex',flexDirection:'column',gap:10}}>
