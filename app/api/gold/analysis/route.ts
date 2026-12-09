@@ -8,5 +8,11 @@ export async function GET(req:Request){
  const denied=publicLimit(req);if(denied)return denied;
  const frames:TF[]=['M5','M15','M30','H1','H4'];
  const results=await Promise.all(frames.map(async tf=>{try{const d=await getExnessBars('XAUUSD',tf);return {...analyzeGold(d.bars,tf),symbol:d.instrument,source:'Exness bid candles',fetchedAt:d.fetchedAt};}catch{return {tf,status:'UNAVAILABLE',reason:'Exness history unavailable',bias:'WAIT',votes:[],agreement:null,indicators:null,closedAt:null};}}));
- return Response.json({results,generatedAt:Date.now(),execution:false},{headers:noStore});
+ const filtered=results.map((f,i)=>{
+  if(f.bias!=='BUY'&&f.bias!=='SELL')return f;
+  const higher=results[i+1];
+  if(higher&& (higher.status!=='RECENT'||higher.bias!==f.bias))return {...f,bias:'WAIT',reason:'Higher timeframe does not confirm direction'};
+  return f;
+ });
+ return Response.json({results:filtered,generatedAt:Date.now(),execution:false},{headers:noStore});
 }
