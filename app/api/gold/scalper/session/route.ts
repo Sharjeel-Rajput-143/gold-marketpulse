@@ -10,9 +10,11 @@ const view=(session:ReturnType<typeof snapshot>,req:Request)=>{
  return Response.json({session,feed:w.feed,news:w.news,worker:{lastRunAt:w.lastRunAt,error:w.error},authorized:authorized(req)},{headers:noStore});
 };
 
-/** Read-only status. The background worker advances the session; viewing it changes nothing. */
+/** Owner-only status. The background worker advances the session; viewing it changes nothing. */
 export async function GET(req:Request){
  const denied=publicLimit(req);if(denied)return denied;
+ // The session is private: without the owner's unlock nothing about it is returned.
+ if(!authorized(req))return Response.json({authorized:false},{headers:noStore});
  try{return view(snapshot(scalperStore()),req);}catch(e){return unavailable(e);}
 }
 /** Paper-session controls, owner only. */

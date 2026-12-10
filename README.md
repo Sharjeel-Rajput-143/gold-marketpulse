@@ -12,6 +12,8 @@ npm test                          # 53 unit tests
 npm run build
 ```
 
+`npm run dev` and `npm start` listen on this computer only (127.0.0.1). To expose the app to your network deliberately, set `BIND_HOST=0.0.0.0`. Running `next start` directly bypasses this.
+
 - `LOCAL_JSON_WRITE=true` (local only) persists runtime data to `data/*.json` (atomic writes, single process).
 - `HTTP_USER_AGENT` (optional) identifies your deployment to providers; the SEC asks for contact details. Never commit real contact info.
 - `FRED_API_KEY` (optional, free) enables FRED release dates (CPI, PPI, jobs, retail, JOLTS…). Without it, FRED shows **needs-key** and is not counted as a failure.

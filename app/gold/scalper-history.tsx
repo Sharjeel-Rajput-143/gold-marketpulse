@@ -1,7 +1,10 @@
 'use client';
 import {useEffect,useState} from 'react';
-import type {Basket,Stats} from '../../lib/gold/store';
-type Data={stats:Stats;equity:number[];trades:Basket[]};
+import type {Basket,SignalTotals,Stats} from '../../lib/gold/store';
+import type {Decision} from '../../lib/gold/decisions';
+type Data={stats:Stats;equity:number[];trades:Basket[];decisions:{totals:SignalTotals;recent:Decision[]}};
+const KIND:Record<Decision['kind'],string>={entry:'Entry',rejected:'Rejected','exit-target':'Profit booked','exit-loss':'Loss exit','exit-flip':'Flip exit','flip-rejected':'Flip rejected','no-data':'No data'};
+const WHY:Record<string,string>={'not-aligned':'timeframes not aligned',pressure:'pressure too weak',news:'news protection',paused:'paused',cooldown:'cooldown',spread:'spread too wide'};
 const money=(v:number|null)=>v===null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
 const tone=(v:number|null)=>v===null||v===0?'':v>0?'sh-green':'sh-red';
 const when=(t:number|null)=>t===null?'—':new Date(t).toLocaleString('en-PK',{timeZone:'Asia/Karachi',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
@@ -34,11 +37,17 @@ export default function ScalperHistory({version}:{version:string}){
   {data&&(data.trades.length?<div className="sh-scroll"><table><thead><tr><th>Opened (PKT)</th><th>Side</th><th>Entry</th><th>Exit</th><th>Closed</th><th title="Buyer / seller pressure %">Pressure in</th><th title="Buyer / seller pressure %">Pressure out</th><th>P/L USC</th><th>Exit reason</th></tr></thead><tbody>
    {data.trades.map(t=><tr key={t.id}><td>{when(t.entryAt)}</td><td className={t.direction==='BUY'?'sh-green':'sh-red'}>{t.direction} · {t.positions}×{t.lots}</td><td>{t.entryPrice.toFixed(2)}</td><td>{t.exitPrice===null?'—':t.exitPrice.toFixed(2)}</td><td>{when(t.exitAt)}</td><td>{press(t.entryBuyer,t.entrySeller)}</td><td>{press(t.exitBuyer,t.exitSeller)}</td><td className={tone(t.pnl)}>{t.status==='open'?'open':money(t.pnl)}</td><td>{t.exitReason??'—'}</td></tr>)}
   </tbody></table></div>:<p>No simulated baskets recorded yet.</p>)}
+  {data&&<details><summary>Signal decisions · {data.decisions.totals.kinds.rejected??0} rejected · {data.decisions.totals.kinds.entry??0} entries · {data.decisions.totals.kinds['exit-target']??0} profit booked · {data.decisions.totals.kinds['exit-flip']??0} flips</summary>
+   {Object.keys(data.decisions.totals.rejections).length>0&&<p>Why signals were rejected: {Object.entries(data.decisions.totals.rejections).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${WHY[k]??k} ${n}`).join(' · ')} (one signal can have several reasons).</p>}
+   {data.decisions.recent.length?<div className="sh-scroll"><table><thead><tr><th>Time (PKT)</th><th>What</th><th>Signal</th><th>Buyers %</th><th>Reason</th></tr></thead><tbody>
+    {data.decisions.recent.map((d,i)=><tr key={d.at+'-'+i}><td>{when(d.at)}</td><td>{KIND[d.kind]}{d.afterFlip?' (after flip)':''}</td><td>{d.signal}</td><td>{d.buyer===null?'—':d.buyer.toFixed(0)}</td><td className="sh-wrap">{d.reasons.join(' · ')}</td></tr>)}
+   </tbody></table></div>:<p>No signals evaluated yet.</p>}
+  </details>}
   <style jsx>{`
   .sh-tile{border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,currentColor 4%,transparent);border-radius:20px;padding:18px;min-width:0}
   .sh-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}small{font-size:12px;opacity:.8}p{margin:8px 0;font-size:13px}
   .sh-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.sh-grid>div{border:1px solid #8885;border-radius:12px;padding:12px;display:grid;gap:4px;align-content:start}.sh-grid strong{font-size:22px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-  .sh-green{color:#16834b}.sh-red{color:#d33d45}.sh-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid #8883;white-space:nowrap}
+  summary{cursor:pointer;padding:10px 0;font-size:13px}.sh-wrap{white-space:normal;min-width:260px}.sh-green{color:#16834b}.sh-red{color:#d33d45}.sh-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid #8883;white-space:nowrap}
   @media(max-width:560px){.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-tile{padding:14px}}@media(prefers-color-scheme:dark){.sh-green{color:#48d597}.sh-red{color:#ff747c}}
   `}</style>
  </section>;

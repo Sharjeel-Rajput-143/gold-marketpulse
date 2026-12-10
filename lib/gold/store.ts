@@ -1,6 +1,7 @@
-import {closeSync,fsyncSync,mkdirSync,openSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
+import {appendFileSync,closeSync,fstatSync,fsyncSync,mkdirSync,openSync,readFileSync,readSync,renameSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {initial,step,SETTINGS,type Quote,type Signal,type State} from './scalper';
+import {explain,type Decision,type FrameNote,type Kind,type RejectKey} from './decisions';
 
 /**
  * JSON-file persistence for the Gold PAPER scalper. The server owns the session: it runs `step` on server-fetched prices and saves the new
@@ -8,15 +9,17 @@ import {initial,step,SETTINGS,type Quote,type Signal,type State} from './scalper
  * duplicate records. Every read-modify-write is synchronous, so requests in the one server process never interleave.
  * Nothing here can place an order. History is never deleted: discarding a session only closes it. An unreadable file is never overwritten.
  */
-export type Feed={signal:Signal|null;quote:Quote|null};
+export type Feed={signal:(Signal&{frames?:FrameNote[]})|null;quote:Quote|null};
 /** An open basket left unwatched this long (server off, computer asleep, no price) is flagged on its exit. */
 export const GAP_MS=60000;
 
 export type Basket={id:number;sessionId:number;status:'open'|'closed'|'discarded';direction:'BUY'|'SELL';lots:number;positions:number;contract:number;
  entryPrice:number;entryAt:number;entryCandle:number;entryBuyer:number|null;entrySeller:number|null;
  exitPrice:number|null;exitAt:number|null;exitBuyer:number|null;exitSeller:number|null;pnl:number|null;exitReason:string|null;gapSeconds:number|null};
-type Session={id:number;createdAt:number;state:State;running:boolean;paused:boolean;contract:number;spread:number;lastTickAt:number|null};
-type Data={version:1;nextSessionId:number;nextBasketId:number;session:Session|null;baskets:Basket[];performance:Stats&{updatedAt:number|null}};
+type Session={id:number;createdAt:number;state:State;running:boolean;paused:boolean;contract:number;spread:number;lastTickAt:number|null;feedDown?:boolean};
+/** Running totals of what the engine did with the candles it looked at; the detail is in the append-only decision log. */
+export type SignalTotals={since:number|null;kinds:Partial<Record<Kind,number>>;rejections:Partial<Record<RejectKey,number>>};
+type Data={version:1;nextSessionId:number;nextBasketId:number;session:Session|null;baskets:Basket[];performance:Stats&{updatedAt:number|null};signals?:SignalTotals};
 export type ScalperStore={file:string};
 export const openStore=(file:string):ScalperStore=>({file});
 
@@ -76,16 +79,41 @@ export function discard(store:ScalperStore,now=Date.now()):Snapshot{
 
 /** Advances the running session by one server-fetched price/signal. Safe to call from several tabs at once. */
 export function tick(store:ScalperStore,feed:Feed,news:{clear:boolean;reason:string},now=Date.now()):Snapshot{
+ const logged:Decision[]=[];
+ const note=(d:Data,x:Decision)=>{
+  logged.push(x);
+  const t=d.signals??={since:x.at,kinds:{},rejections:{}};
+  t.kinds[x.kind]=(t.kinds[x.kind]??0)+1;
+  if(x.kind==='rejected')for(const k of x.keys)t.rejections[k]=(t.rejections[k]??0)+1;
+ };
  update(store,d=>{
   const r=d.session;
   const {quote:q,signal}=feed;
   // No usable data: leave the clock alone, so the time without monitoring is counted as a gap.
-  if(!r||!r.running||!q||!signal)return false;
+  if(!r||!r.running)return false;
+  if(!q||!signal){
+   if(r.feedDown)return false;
+   r.feedDown=true;
+   note(d,{at:now,sessionId:r.id,kind:'no-data',candle:null,signal:signal?.direction??'WAIT',holding:r.state.side,buyer:signal?.buyer??null,bid:null,ask:null,keys:[],reasons:[!signal?'Market data unavailable':'No fresh live quote'],frames:[]});
+   return;
+  }
+  r.feedDown=false;
   const prev=r.state;
-  const next=step(prev,signal,q,now,r.contract,r.spread,news.clear&&!r.paused);
-  if(next.reason.startsWith('WAIT: invalid')){r.state=next;return;}
-  const gap=r.lastTickAt===null?0:now-r.lastTickAt;
   const buyer=signal.buyer,seller=buyer===null?null:100-buyer;
+  const next=step(prev,signal,q,now,r.contract,r.spread,news.clear&&!r.paused);
+  if(next.reason.startsWith('WAIT: invalid')){
+   if(!prev.reason.startsWith('WAIT: invalid'))note(d,{at:now,sessionId:r.id,kind:'no-data',candle:null,signal:signal.direction,holding:prev.side,buyer,bid:q.bid,ask:q.ask,keys:[],reasons:[next.reason],frames:[]});
+   r.state=next;return;
+  }
+  const decision=explain(prev,next,signal,q,{sessionId:r.id,now,news,paused:r.paused,maxSpread:r.spread});
+  if(decision){
+   if(decision.kind==='entry'){
+    const last=d.baskets.filter(b=>b.sessionId===r.id&&b.status==='closed').at(-1);
+    if(last?.exitReason?.startsWith('Paper reversal')&&last.direction!==next.side)decision.afterFlip=true;
+   }
+   note(d,decision);
+  }
+  const gap=r.lastTickAt===null?0:now-r.lastTickAt;
   const open=d.baskets.find(b=>b.sessionId===r.id&&b.status==='open');
   if(prev.side==='WAIT'&&next.side!=='WAIT'){
    if(open||d.baskets.some(b=>b.sessionId===r.id&&b.entryCandle===signal.closedAt))throw Error('Duplicate basket refused');
@@ -101,6 +129,8 @@ export function tick(store:ScalperStore,feed:Feed,news:{clear:boolean;reason:str
   if(next.side==='WAIT'&&prev.side==='WAIT'&&(r.paused||!news.clear))next.reason=r.paused?'Paused: no new entries':news.reason;
   r.state=next;r.lastTickAt=now;
  });
+ // Appended only after the state is safely saved, so a log line never describes something that was not stored.
+ if(logged.length)appendFileSync(decisionFile(store),logged.map(x=>JSON.stringify(x)+'\n').join(''));
  return snapshot(store);
 }
 
@@ -117,6 +147,21 @@ export function history(store:ScalperStore,limit=50):{stats:Stats;equity:number[
  const n=Math.max(1,Math.min(500,Math.floor(limit)||50));
  const d=read(store),pnls=closedPnls(d);let c=0;
  return {stats:computeStats(pnls),equity:pnls.map(p=>round(c+=p)).slice(-200),trades:d.baskets.slice(-n).reverse()};
+}
+
+export const decisionFile=(store:ScalperStore)=>store.file+'.decisions.jsonl';
+/** The newest decisions (newest first), read from the end of the log, plus all-time totals. */
+export function decisions(store:ScalperStore,limit=30):{totals:SignalTotals;recent:Decision[]}{
+ const totals=read(store).signals??{since:null,kinds:{},rejections:{}};
+ let text='';
+ try{
+  const fd=openSync(decisionFile(store),'r');
+  try{const size=fstatSync(fd).size,len=Math.min(size,512*1024),buf=Buffer.alloc(len);readSync(fd,buf,0,len,size-len);text=buf.toString('utf8');}finally{closeSync(fd);}
+ }catch{/* nothing logged yet */}
+ const recent:Decision[]=[];
+ const lines=text.split('\n');
+ for(let i=lines.length-1;i>=0&&recent.length<limit;i--){if(!lines[i])continue;try{recent.push(JSON.parse(lines[i]) as Decision);}catch{/* a partial line is skipped */}}
+ return {totals,recent};
 }
 
 /** The server's records file. Serverless hosts have no durable disk, so storage is refused there instead of silently losing records. */
