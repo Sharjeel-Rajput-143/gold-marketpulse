@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import type {Basket,SignalTotals,Stats} from '../../lib/gold/store';
 import type {Decision} from '../../lib/gold/decisions';
 type Data={stats:Stats;equity:number[];trades:Basket[];decisions:{totals:SignalTotals;recent:Decision[]}};
-const KIND:Record<Decision['kind'],string>={entry:'Entry',rejected:'Rejected','exit-target':'Profit booked','exit-loss':'Loss exit','exit-flip':'Flip exit','flip-rejected':'Flip rejected','no-data':'No data'};
+const KIND:Record<Decision['kind'],string>={entry:'Entry',rejected:'Rejected','exit-target':'Profit booked','exit-loss':'Loss exit','exit-flip':'Flip exit','flip-rejected':'Flip rejected','no-data':'No data','data-pending':'Data pending','data-missed':'Data missed'};
 const WHY:Record<string,string>={'not-aligned':'timeframes not aligned',pressure:'pressure too weak',news:'news protection',paused:'paused',cooldown:'cooldown',spread:'spread too wide'};
 const money=(v:number|null)=>v===null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
 const tone=(v:number|null)=>v===null||v===0?'':v>0?'sh-green':'sh-red';

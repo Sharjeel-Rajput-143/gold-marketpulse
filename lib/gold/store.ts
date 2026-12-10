@@ -2,6 +2,7 @@ import {appendFileSync,closeSync,fstatSync,fsyncSync,mkdirSync,openSync,readFile
 import path from 'node:path';
 import {initial,step,SETTINGS,type Quote,type Signal,type State} from './scalper';
 import {explain,type Decision,type FrameNote,type Kind,type RejectKey} from './decisions';
+import type {Pending} from './feed';
 
 /**
  * JSON-file persistence for the Gold PAPER scalper. The server owns the session: it runs `step` on server-fetched prices and saves the new
@@ -9,14 +10,17 @@ import {explain,type Decision,type FrameNote,type Kind,type RejectKey} from './d
  * duplicate records. Every read-modify-write is synchronous, so requests in the one server process never interleave.
  * Nothing here can place an order. History is never deleted: discarding a session only closes it. An unreadable file is never overwritten.
  */
-export type Feed={signal:(Signal&{frames?:FrameNote[]})|null;quote:Quote|null};
+export type Feed={signal:(Signal&{frames?:FrameNote[];pending?:Pending})|null;quote:Quote|null};
 /** An open basket left unwatched this long (server off, computer asleep, no price) is flagged on its exit. */
 export const GAP_MS=60000;
+/** A candle still missing this long after its close is written to the log as DATA_PENDING. Shorter waits are normal request time. */
+export const PENDING_LOG_MS=10000;
 
 export type Basket={id:number;sessionId:number;status:'open'|'closed'|'discarded';direction:'BUY'|'SELL';lots:number;positions:number;contract:number;
  entryPrice:number;entryAt:number;entryCandle:number;entryBuyer:number|null;entrySeller:number|null;
  exitPrice:number|null;exitAt:number|null;exitBuyer:number|null;exitSeller:number|null;pnl:number|null;exitReason:string|null;gapSeconds:number|null};
-type Session={id:number;createdAt:number;state:State;running:boolean;paused:boolean;contract:number;spread:number;lastTickAt:number|null;feedDown?:boolean};
+type Session={id:number;createdAt:number;state:State;running:boolean;paused:boolean;contract:number;spread:number;lastTickAt:number|null;feedDown?:boolean;
+ /** the candle currently DATA_PENDING, kept so it is reported once and survives a restart */pending?:Pending&{since:number;logged?:boolean}};
 /** Running totals of what the engine did with the candles it looked at; the detail is in the append-only decision log. */
 export type SignalTotals={since:number|null;kinds:Partial<Record<Kind,number>>;rejections:Partial<Record<RejectKey,number>>};
 type Data={version:1;nextSessionId:number;nextBasketId:number;session:Session|null;baskets:Basket[];performance:Stats&{updatedAt:number|null};signals?:SignalTotals};
@@ -59,7 +63,7 @@ export function start(store:ScalperStore,input:{contract:number;spread:number},n
   const r=d.session;
   if(!r){d.session={id:d.nextSessionId++,createdAt:now,state:{...initial(),reason:'Paper test running'},running:true,paused:false,contract,spread,lastTickAt:null};return;}
   if(r.state.side==='WAIT'){r.contract=contract;r.spread=spread;}
-  r.running=true;r.paused=false;
+  r.running=true;r.paused=false;delete r.pending;
  });
  return snapshot(store);
 }
@@ -88,19 +92,31 @@ export function tick(store:ScalperStore,feed:Feed,news:{clear:boolean;reason:str
  };
  update(store,d=>{
   const r=d.session;
-  const {quote:q,signal}=feed;
-  // No usable data: leave the clock alone, so the time without monitoring is counted as a gap.
+  const {quote:q}=feed;
+  // No usable price: leave the clock alone, so the time without monitoring is counted as a gap.
   if(!r||!r.running)return false;
-  if(!q||!signal){
-   if(r.feedDown)return false;
-   r.feedDown=true;
-   note(d,{at:now,sessionId:r.id,kind:'no-data',candle:null,signal:signal?.direction??'WAIT',holding:r.state.side,buyer:signal?.buyer??null,bid:null,ask:null,keys:[],reasons:[!signal?'Market data unavailable':'No fresh live quote'],frames:[]});
-   return;
-  }
-  r.feedDown=false;
+  const down=!q?'No fresh live quote':!feed.signal?'Market data unavailable':null;
+  const first=down!==null&&!r.feedDown;
+  r.feedDown=down!==null;
+  if(first)note(d,{at:now,sessionId:r.id,kind:'no-data',candle:null,signal:feed.signal?.direction??'WAIT',holding:r.state.side,buyer:feed.signal?.buyer??null,bid:q?.bid??null,ask:q?.ask??null,keys:[],reasons:[down],frames:[]});
+  // Without candles an open basket is still priced from the live quote; closedAt 0 can neither open nor flip anything.
+  if(!q||(!feed.signal&&r.state.side==='WAIT'))return first?undefined:false;
+  const signal:NonNullable<Feed['signal']>=feed.signal??{direction:'WAIT',closedAt:0,buyer:null,reason:'Market data unavailable'};
   const prev=r.state;
+  // A pending candle whose minute has passed without being judged is recorded as missed, not as a strategy rejection.
+  const waiting=signal.pending,held=r.pending;
+  const data=(kind:'data-pending'|'data-missed',p:Pending,reason:string)=>note(d,{at:now,sessionId:r.id,kind,candle:p.candle,signal:'WAIT',holding:prev.side,buyer:null,bid:q.bid,ask:q.ask,keys:[],reasons:[reason],frames:[]});
+  if(held&&now-held.candle>=60000){
+   if(held.candle>prev.lastCandle)data('data-missed',held,`${held.missing.join(', ')} candle did not arrive in time; this minute was not judged`);
+   delete r.pending;
+  }
+  if(waiting&&waiting.candle>prev.lastCandle&&now-waiting.candle<60000){
+   const p=r.pending?.candle===waiting.candle?r.pending:(r.pending={...waiting,since:now});
+   p.missing=waiting.missing;
+   if(!p.logged&&now-p.candle>=PENDING_LOG_MS){p.logged=true;data('data-pending',p,`DATA_PENDING: waiting for the closed ${p.missing.join(', ')} candle`);}
+  }
   const buyer=signal.buyer,seller=buyer===null?null:100-buyer;
-  const next=step(prev,signal,q,now,r.contract,r.spread,news.clear&&!r.paused);
+  const next={...step(prev,signal,q,now,r.contract,r.spread,news.clear&&!r.paused)};
   if(next.reason.startsWith('WAIT: invalid')){
    if(!prev.reason.startsWith('WAIT: invalid'))note(d,{at:now,sessionId:r.id,kind:'no-data',candle:null,signal:signal.direction,holding:prev.side,buyer,bid:q.bid,ask:q.ask,keys:[],reasons:[next.reason],frames:[]});
    r.state=next;return;
@@ -111,8 +127,10 @@ export function tick(store:ScalperStore,feed:Feed,news:{clear:boolean;reason:str
     const last=d.baskets.filter(b=>b.sessionId===r.id&&b.status==='closed').at(-1);
     if(last?.exitReason?.startsWith('Paper reversal')&&last.direction!==next.side)decision.afterFlip=true;
    }
+   if(r.pending&&decision.candle===r.pending.candle)decision.waitedMs=now-r.pending.since;
    note(d,decision);
   }
+  if(r.pending&&next.lastCandle>=r.pending.candle)delete r.pending;
   const gap=r.lastTickAt===null?0:now-r.lastTickAt;
   const open=d.baskets.find(b=>b.sessionId===r.id&&b.status==='open');
   if(prev.side==='WAIT'&&next.side!=='WAIT'){
@@ -126,7 +144,10 @@ export function tick(store:ScalperStore,feed:Feed,news:{clear:boolean;reason:str
    d.performance={...computeStats(closedPnls(d)),updatedAt:now};
   }
   // While flat, say why nothing new can open.
-  if(next.side==='WAIT'&&prev.side==='WAIT'&&(r.paused||!news.clear))next.reason=r.paused?'Paused: no new entries':news.reason;
+  if(next.side==='WAIT'&&prev.side==='WAIT'){
+   if(r.paused||!news.clear)next.reason=r.paused?'Paused: no new entries':news.reason;
+   else if(waiting&&waiting.candle>next.lastCandle)next.reason=signal.reason;
+  }
   r.state=next;r.lastTickAt=now;
  });
  // Appended only after the state is safely saved, so a log line never describes something that was not stored.

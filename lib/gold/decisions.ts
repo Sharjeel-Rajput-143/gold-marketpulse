@@ -6,10 +6,11 @@ import {SETTINGS,type Quote,type Signal,type State} from './scalper';
  */
 export const BUY_PRESSURE=75,SELL_PRESSURE=25;
 export type FrameNote={tf:string;bias:string;reason:string;buyVotes:number;sellVotes:number};
-export type Kind='entry'|'rejected'|'exit-target'|'exit-loss'|'exit-flip'|'flip-rejected'|'no-data';
+/** data-pending and data-missed are about candle availability; only `rejected` and `flip-rejected` are strategy decisions. */
+export type Kind='entry'|'rejected'|'exit-target'|'exit-loss'|'exit-flip'|'flip-rejected'|'no-data'|'data-pending'|'data-missed';
 export type RejectKey='not-aligned'|'pressure'|'news'|'paused'|'cooldown'|'spread';
 export type Decision={at:number;sessionId:number;kind:Kind;candle:number|null;signal:string;holding:string;buyer:number|null;bid:number|null;ask:number|null;
- keys:RejectKey[];reasons:string[];frames:FrameNote[];pnl?:number;afterFlip?:boolean};
+ keys:RejectKey[];reasons:string[];frames:FrameNote[];pnl?:number;afterFlip?:boolean;/** how long this candle was DATA_PENDING before being judged */waitedMs?:number};
 type Ctx={sessionId:number;now:number;news:{clear:boolean;reason:string};paused:boolean;maxSpread:number};
 
 function pressureProblem(s:Signal):string|null{

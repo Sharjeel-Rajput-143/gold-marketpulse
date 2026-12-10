@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import path from 'node:path';
-import {scalperFeed,type ScalperFeed} from './feed';
+import {CANDLE_WAIT_MS,scalperFeed,type ScalperFeed} from './feed';
 import {newsGate,type Gate} from './news-gate';
 import {scalperStore,snapshot,tick,type ScalperStore} from './store';
 import {calendarEvents,syncDue} from '../sync';
@@ -33,12 +33,14 @@ export function acquireLock(file:string,pid=process.pid,now=Date.now()):boolean{
  writeFileSync(lock,mine);return true;
 }
 
-export type Deps={store:ScalperStore;feed:()=>Promise<ScalperFeed>;gate:()=>Promise<Gate>;now?:()=>number};
+export type Deps={store:ScalperStore;feed:(waitMs:number)=>Promise<ScalperFeed>;gate:()=>Promise<Gate>;now?:()=>number};
 /** One cycle: refresh the news gate, and when a session is running, advance it on a fresh server price. */
 export async function runOnce(d:Deps):Promise<{feed:ScalperFeed|null;news:Gate}>{
  const news=await d.gate();
- if(!snapshot(d.store).running)return {feed:null,news};
- const feed=await d.feed();
+ const s=snapshot(d.store);
+ if(!s.running)return {feed:null,news};
+ // With a basket open, the profit/loss check never waits for candles: it uses whatever is already there.
+ const feed=await d.feed(s.state.side==='WAIT'?CANDLE_WAIT_MS:0);
  tick(d.store,feed,news,d.now?.()??Date.now());
  return {feed,news};
 }

@@ -37,7 +37,7 @@ export const exnessHealth=()=>({configured:exnessConfigured(),state:health.state
 export const unavailableReason=()=>!exnessConfigured()?'Exness is not configured':health.reason||'Exness is cooling down after an error';
 export const resetHealth=()=>{health.state='unknown';health.reason='';health.downUntil=0;};
 /** Clears cached instrument names and candles (used by tests and after a configuration change). */
-export const resetMarketCache=()=>{LIST.hit=undefined;cache.clear();};
+export const resetMarketCache=()=>{LIST.hit=undefined;cache.clear();asks.clear();};
 
 // ---------------------------------------------------------------- request pacing (candles are limited to 2 requests / second)
 const PACER=shared('pacer',()=>({next:0}));
@@ -92,7 +92,7 @@ export function parseCandles(json:unknown,tf:TF,now=Date.now()):Bar[]{
 }
 const TTL:Record<TF,number>={M1:15_000,M3:25_000,M5:30_000,M15:60_000,M30:90_000,H1:120_000,H4:300_000,D1:600_000,W1:1_800_000};
 const countFor=(tf:TF)=>tf==='M1'?1000:500; // the account limit is 1000 candles per request
-export type ExnessBars={base:ExnessBase;instrument:string;tf:TF;bars:Bar[];fetchedAt:number};
+export type ExnessBars={base:ExnessBase;instrument:string;tf:TF;bars:Bar[];/** when the request was sent: bars are marked closed as of then */requestedAt:number;fetchedAt:number};
 const cache=shared('bars',()=>new Map<string,ExnessBars>()),pending=shared('barsPending',()=>new Map<string,Promise<ExnessBars>>());
 async function fetchBars(base:ExnessBase,tf:TF,count:number):Promise<ExnessBars>{
  const cfg=exnessConfig();if(!cfg)throw new ExnessError('config',null,undefined,'Exness is not configured');
@@ -101,12 +101,47 @@ async function fetchBars(base:ExnessBase,tf:TF,count:number):Promise<ExnessBars>
  const path=`/v1/market-data/accounts/${cfg.accountId}/candles?instrument=${encodeURIComponent(instrument)}&timeframe=${tf}&from=${encodeURIComponent(iso(now))}&count=-${count}`;
  const bars=parseCandles(await paced(()=>exnessGet(cfg,path,'candles')),tf,now);
  if(!bars.length)throw new ExnessError('candles',null,'MARKET_NO_QUOTES','Exness returned no candles');
- return {base,instrument,tf,bars,fetchedAt:Date.now()};
+ return {base,instrument,tf,bars,requestedAt:now,fetchedAt:Date.now()};
 }
-/** Shared cache + in-flight de-duplication: strategies, indicators and charts read the same Exness candles (one request per TTL). */
-export function getExnessBars(base:ExnessBase,tf:TF):Promise<ExnessBars>{
- const key=`${base}:${tf}`,hit=cache.get(key);
- if(hit&&Date.now()-hit.fetchedAt<TTL[tf])return Promise.resolve(hit);
+// ---------------------------------------------------------------- candle boundaries (opt-in: callers that pass nothing behave as before)
+/** A copy requested sooner than this after a close is not trusted to hold the final candle. */
+export const SETTLE_MS=500;
+/** Waits between requests while a closed candle is still missing: about 40 s in all, inside the 60 s a candle can be acted on. */
+export const RETRY_MS=[2000,3000,5000,10000,15000] as const;
+const closeAt=(tf:TF,at:number)=>Math.floor(at/TF_MS[tf])*TF_MS[tf];
+/** True when the copy holds the newest candle that had closed by `at`. For timeframes up to H1, which start on whole UTC multiples. */
+export function coversClose(v:ExnessBars,at:number):boolean{
+ const end=closeAt(v.tf,at);
+ return v.requestedAt>=end+SETTLE_MS&&v.bars.some(b=>b.closed&&b.timestamp===end-TF_MS[v.tf]);
+}
+type Ask={end:number;tries:number;limit:number;nextAt:number};
+const asks=shared('barAsks',()=>new Map<string,Ask>());
+/**
+ * Permission for one extra request for a candle that is still missing. If the previous candle never arrived either (market closed,
+ * provider outage), only one is allowed for the next.
+ */
+function mayAsk(key:string,end:number,now:number):boolean{
+ let a=asks.get(key);
+ if(!a||a.end!==end){a={end,tries:0,limit:a&&a.tries>=a.limit?1:RETRY_MS.length+1,nextAt:0};asks.set(key,a);}
+ if(a.tries>=a.limit||now<a.nextAt)return false;
+ a.nextAt=now+(RETRY_MS[a.tries]??0);a.tries++;
+ return true;
+}
+/**
+ * Shared cache + in-flight de-duplication: strategies, indicators and charts read the same Exness candles (one request per TTL).
+ * With `closedThrough`, a cached copy is also thrown out as soon as a newer candle has closed than the ones it holds, and is kept as long
+ * as it holds the newest one. The result may still lack that candle (not published, retries used up): check with `coversClose`.
+ */
+export function getExnessBars(base:ExnessBase,tf:TF,o:{closedThrough?:number}={}):Promise<ExnessBars>{
+ const key=`${base}:${tf}`,hit=cache.get(key),live=!!hit&&Date.now()-hit.fetchedAt<TTL[tf];
+ if(o.closedThrough===undefined){if(live)return Promise.resolve(hit!);}
+ else if(hit){
+  if(coversClose(hit,o.closedThrough)){asks.delete(key);return Promise.resolve(hit);}
+  const end=closeAt(tf,o.closedThrough),now=Date.now();
+  if(now<end+SETTLE_MS||!exnessUsable())return Promise.resolve(hit);
+  // within the TTL this is an extra request, so it is rationed; joining one already in flight is free
+  if(live&&!pending.has(key)&&!mayAsk(key,end,now))return Promise.resolve(hit);
+ }
  if(!hit&&!exnessUsable())return Promise.reject(new ExnessError('config',null,undefined,unavailableReason()));
  let p=pending.get(key);
  if(!p){
