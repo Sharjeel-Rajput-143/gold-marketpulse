@@ -21,5 +21,10 @@ data/script-settings.json
 # NQ desk runtime state (decision log, managed position ids)
 /data/nq-*.json
 
-# Gold paper scalper records
+# Gold paper scalper: private trading records, its lock and calendar copy
 /data/gold-scalper.json*
+
+# Credentials and key files
+*.pem
+*.key
+*.p12
