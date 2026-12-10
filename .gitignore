@@ -20,3 +20,6 @@ data/script-settings.json
 
 # NQ desk runtime state (decision log, managed position ids)
 /data/nq-*.json
+
+# Gold paper scalper records
+/data/gold-scalper.json*
